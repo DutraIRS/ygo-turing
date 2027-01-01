@@ -14,7 +14,8 @@ The moves are voluntary, so the result says nothing about optimal play.
 | [programs/](programs/) | example programs in assembly: addition, Collatz, Fibonacci |
 | [src/translator.py](src/translator.py) | `Translator`: assembly to card moves and back, and registers to two counters |
 | [src/controller.py](src/controller.py) | plays a list of card moves on a duel |
-| [src/duel.py](src/duel.py) | the decks, the opening and the five moves |
+| [src/duel.py](src/duel.py) | the decks and the five moves |
+| [src/openings.py](src/openings.py) | two ways to reach the position: on turn 17 with the ten cards, on turn 2 with six more |
 | [src/table.py](src/table.py), [src/engine.py](src/engine.py), [src/ocgcore.py](src/ocgcore.py) | binding to the duel engine |
 | [src/main.py](src/main.py) | command-line program |
 
@@ -37,7 +38,7 @@ loop: a = 1, b = 2 (2 Spell Counters, 8500 LP)
 loop: a = 2, b = 1 (4 Spell Counters, 4500 LP)
 loop: a = 3, b = 0 (6 Spell Counters, 500 LP)
 done: a = 3, b = 0 (6 Spell Counters, 500 LP)
-halted: Magical Marionette attacks for 9200, player 1 wins the duel after 230 card activations
+halted: Magical Marionette attacks for 9200, player 1 wins the duel on turn 17 after 230 card activations
 player 2 was offered 0 choices during the turn
 ```
 
@@ -46,6 +47,7 @@ Options:
 - `--cards` prints every card as it is played, with the Life Points and Spell Counters after it.
 - `--moves` prints the list of card moves (ygo-lang) and stops.
 - `--watch LABEL` reports only at that label. It can be given more than once.
+- `--turn2` reaches the same position on turn 2, with six more cards in the deck (appendix C of the paper).
 
 More examples:
 

@@ -40,6 +40,7 @@ class Query(IntEnum):
 
 class IdleAction(IntEnum):
     SUMMON = 0
+    SPECIAL_SUMMON = 1
     SET_SPELL = 4
     ACTIVATE = 5
     TO_BATTLE = 6
@@ -63,6 +64,7 @@ class Message(IntEnum):
     SELECT_TRIBUTE = 20
     SORT_CHAIN = 21
     SORT_CARD = 25
+    SELECT_UNSELECT_CARD = 26
     NEW_TURN = 40
 
 
@@ -177,6 +179,7 @@ class IdlePrompt:
 
     player: int
     summons: list
+    special_summons: list
     spell_sets: list
     activations: list
 
@@ -211,6 +214,14 @@ class CardPrompt:
 @dataclass
 class TributePrompt(CardPrompt):
     """A player must pick monsters to Tribute."""
+
+
+@dataclass
+class UnselectPrompt:
+    """A player picks one more of the listed cards, or stops picking."""
+
+    player: int
+    options: list
 
 
 @dataclass
@@ -261,11 +272,12 @@ def _choices(reader, layout, description_at=None):
 def _idle(reader):
     player = reader.read("B")
     summons = _choices(reader, "IBBI")
-    _choices(reader, "IBBI")  # special summons
+    special_summons = _choices(reader, "IBBI")
     _choices(reader, "IBBB")  # position changes
     _choices(reader, "IBBI")  # monster sets
     spell_sets = _choices(reader, "IBBI")
-    return IdlePrompt(player, summons, spell_sets, _choices(reader, "IBBIQB", description_at=4))
+    activations = _choices(reader, "IBBIQB", description_at=4)
+    return IdlePrompt(player, summons, special_summons, spell_sets, activations)
 
 
 def _battle(reader):
@@ -287,6 +299,12 @@ def _cards(prompt, layout):
     return decode
 
 
+def _unselect(reader):
+    player, _, _ = reader.read("BBB")
+    reader.skip(8)  # minimum and maximum
+    return UnselectPrompt(player, _choices(reader, "IBBII"))
+
+
 def _place(reader):
     player, _, mask = reader.read("BBI")
     return PlacePrompt(player, mask)
@@ -301,6 +319,7 @@ DECODERS = {
     Message.SELECT_CHAIN: _chain,
     Message.SELECT_CARD: _cards(CardPrompt, "IBBII"),
     Message.SELECT_TRIBUTE: _cards(TributePrompt, "IBBIB"),
+    Message.SELECT_UNSELECT_CARD: _unselect,
     Message.SELECT_PLACE: _place,
     Message.SELECT_POSITION: lambda reader: PositionPrompt(reader.read("B")),
     Message.SORT_CHAIN: lambda reader: SortPrompt(reader.read("B")),
@@ -333,6 +352,11 @@ def chain_response(index=None):
 
 def cards_response(indices):
     return struct.pack(f"<iI{len(indices)}I", 0, len(indices), *indices)
+
+
+def unselect_response(index=None):
+    """Pick the card at an index, or stop picking."""
+    return struct.pack("<i", -1) if index is None else struct.pack("<ii", 1, index)
 
 
 def place_response(player, location, sequence):

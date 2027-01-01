@@ -1,12 +1,14 @@
 from ocgcore import (
     BattleAction, BattlePrompt, CardPrompt, ChainPrompt, IdleAction, IdlePrompt, Location, NewTurn,
-    PlacePrompt, Position, PositionPrompt, Retry, SortPrompt, Status, TributePrompt, Win,
+    PlacePrompt, Position, PositionPrompt, Retry, SortPrompt, Status, TributePrompt, UnselectPrompt, Win,
     cards_response, chain_response, command_response, place_response, position_response, sort_response,
+    unselect_response,
 )
 
 FIRST_PLAYER = 0
-# bit offsets of the five main zones of each kind in a zone mask
-ZONE_OFFSETS = ((Location.MZONE, 0), (Location.SZONE, 8))
+# location, bit offset in a zone mask and order of use of the five main zones of each kind;
+# the outer Spell & Trap Zones double as Pendulum Zones, so they are used last
+ZONES = ((Location.MZONE, 0, (0, 1, 2, 3, 4)), (Location.SZONE, 8, (1, 2, 3, 0, 4)))
 
 
 class IllegalMove(Exception):
@@ -14,10 +16,13 @@ class IllegalMove(Exception):
 
 
 class Table:
-    def __init__(self, engine, handle):
+    """A duel seen by one of its players; the other one only passes."""
+
+    def __init__(self, engine, handle, player=FIRST_PLAYER):
         self.engine = engine
         self.handle = handle
-        self.pending = None  # the free decision the first player faces
+        self.player = player
+        self.pending = None  # the free decision the player faces
         self.winner = None
         self.turn = 0
         self.opponent_choices = 0
@@ -34,20 +39,20 @@ class Table:
 
     # state inspection
 
-    def life_points(self, player=FIRST_PLAYER):
-        return self.engine.life_points(self.handle)[player]
+    def life_points(self, player=None):
+        return self.engine.life_points(self.handle)[self._seat(player)]
 
-    def cards_in(self, location, player=FIRST_PLAYER):
-        return [card for card in self.engine.cards_in(self.handle, player, location) if card]
+    def cards_in(self, location, player=None):
+        return [card for card in self.engine.cards_in(self.handle, self._seat(player), location) if card]
 
-    def codes_in(self, location, player=FIRST_PLAYER):
+    def codes_in(self, location, player=None):
         return sorted(card.code for card in self.cards_in(location, player))
 
     def card(self, code, location):
-        """State of the first player's copy of a card in a location."""
+        """State of the player's copy of a card in a location."""
         return next(card for card in self.cards_in(location) if card.code == code)
 
-    # free decisions of the first player
+    # free decisions of the player
 
     def can_activate(self, code, effect=None):
         return self._offered("activations", code, effect) is not None
@@ -57,6 +62,9 @@ class Table:
 
     def summon(self, code):
         self._command(IdleAction.SUMMON, "summons", code)
+
+    def special_summon(self, code):
+        self._command(IdleAction.SPECIAL_SUMMON, "special_summons", code)
 
     def set_spell(self, code):
         self._command(IdleAction.SET_SPELL, "spell_sets", code)
@@ -69,10 +77,17 @@ class Table:
         self._command(BattleAction.ATTACK, "attacks", code)
 
     def choose_cards(self, prompt):
-        """Indices of the cards the first player picks when an effect asks for some."""
+        """Indices of the cards the player picks when an effect asks for some."""
+        raise NotImplementedError
+
+    def choose_card(self, prompt):
+        """Index of the next card when cards are picked one at a time, None to stop picking."""
         raise NotImplementedError
 
     # engine plumbing
+
+    def _seat(self, player):
+        return self.player if player is None else player
 
     def _offered(self, kind, code, effect=None):
         """Index of a card among the options of the pending decision, None if it is not offered."""
@@ -95,7 +110,7 @@ class Table:
         self._advance()
 
     def _advance(self):
-        """Run the engine until the first player has a free decision or the duel is over."""
+        """Run the engine until the player has a free decision or the duel is over."""
         while True:
             status, messages = self.engine.process(self.handle)
             for message in messages:
@@ -113,9 +128,9 @@ class Table:
             request = messages[-1]
             # the engine also opens response windows with nothing to respond with
             is_empty_window = isinstance(request, ChainPrompt) and not request.options
-            if request.player != FIRST_PLAYER and not is_empty_window:
+            if request.player != self.player and not is_empty_window:
                 self.opponent_choices += 1
-            if isinstance(request, (IdlePrompt, BattlePrompt)) and request.player == FIRST_PLAYER:
+            if isinstance(request, (IdlePrompt, BattlePrompt)) and request.player == self.player:
                 self.pending = request
                 return
             self.engine.respond(self.handle, self._forced_answer(request))
@@ -135,18 +150,20 @@ class Table:
                 return position_response(Position.FACEUP_ATTACK)
             case TributePrompt():
                 return cards_response([0])
-            case CardPrompt(player=player, minimum=minimum) if player != FIRST_PLAYER:
+            case CardPrompt(player=player, minimum=minimum) if player != self.player:
                 return cards_response(list(range(minimum)))
             case CardPrompt():
                 return cards_response(self.choose_cards(request))
+            case UnselectPrompt():
+                return unselect_response(self.choose_card(request))
             case SortPrompt():
                 return sort_response()
         raise NotImplementedError(f"unexpected prompt {request}")
 
     @staticmethod
     def _free_zone(mask):
-        for location, offset in ZONE_OFFSETS:
-            for sequence in range(5):
+        for location, offset, order in ZONES:
+            for sequence in order:
                 if not mask & (1 << (offset + sequence)):
                     return location, sequence
         raise IllegalMove("no free zone")

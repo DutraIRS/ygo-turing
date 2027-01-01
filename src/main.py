@@ -5,6 +5,7 @@ from assembly import parse
 from controller import run
 from duel import Duel
 from engine import Engine
+from openings import SEVENTEEN_TURNS, TWO_TURNS
 from table import IllegalMove
 from translator import Translator
 
@@ -24,6 +25,7 @@ def arguments():
     parser.add_argument("--watch", action="append", help="label to report at; default: every label of the program")
     parser.add_argument("--cards", action="store_true", help="print every card as it is played")
     parser.add_argument("--moves", action="store_true", help="print the ygo-lang controller and stop")
+    parser.add_argument("--turn2", action="store_true", help="reach the position on turn 2 instead of turn 17")
     parser.add_argument("--data", type=Path, default=Path("data"), help="directory with the engine and card data")
     return parser.parse_args()
 
@@ -68,7 +70,8 @@ def main():
             life, spell_counters, in_hand = duel.position()
             print(f"  {move}  {CARDS_PLAYED[move]}  [{life} LP, {spell_counters} Spell Counters, {in_hand} in hand]")
 
-    with Engine(options.data) as engine, Duel(engine) as duel:
+    opening = TWO_TURNS if options.turn2 else SEVENTEEN_TURNS
+    with Engine(options.data) as engine, Duel(engine, opening) as duel:
         duel.set_up()
         choices_before = duel.opponent_choices
         try:
@@ -76,7 +79,8 @@ def main():
         except IllegalMove as error:
             print(f"stopped: {error}")
             return
-        outcome = f"Magical Marionette attacks for {duel.marionette_attack()}, player 1 wins the duel" if won else "no win"
+        attack = f"Magical Marionette attacks for {duel.marionette_attack()}"
+        outcome = f"{attack}, player 1 wins the duel on turn {duel.turn}" if won else "no win"
         print(f"halted: {outcome} after {duel.actions} card activations")
         print(f"player 2 was offered {duel.opponent_choices - choices_before} choices during the turn")
 

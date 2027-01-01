@@ -8,7 +8,7 @@ import cards
 SCRIPTS = ("ProjectIgnis/CardScripts", "8767d36053cf3efcc2d2cbd172772921d84c2ffc")
 DATABASE = ("ProjectIgnis/BabelCDB", "f0b61e6aa89e7967e6526dcaf9ac607a0f92f157")
 # normal monsters such as Gemini Elf have no script
-MACHINE_CARDS = [code for code in cards.ALL if code != cards.GEMINI_ELF]
+SCRIPTED_CARDS = [code for code in cards.ALL if code != cards.GEMINI_ELF]
 SHARED_SCRIPTS = (
     "archetype_setcode_constants card_counter_constants cards_specific_functions chain constant "
     "debug_utility deprecated_functions proc_equip proc_fusion proc_fusion_spell proc_gemini proc_link "
@@ -26,9 +26,9 @@ def download(source, path, target):
 
 
 def main():
-    """Passcodes given as arguments are downloaded in addition to the cards of the machine."""
+    """Passcodes given as arguments are downloaded in addition to the cards of the paper."""
     scripts = [f"{name}.lua" for name in SHARED_SCRIPTS]
-    scripts += [f"official/c{code}.lua" for code in [*MACHINE_CARDS, *sys.argv[1:]]]
+    scripts += [f"official/c{code}.lua" for code in [*SCRIPTED_CARDS, *sys.argv[1:]]]
     jobs = [(DATABASE, "cards.cdb", "cards.cdb")]
     jobs += [(SCRIPTS, name, f"scripts/{name}") for name in scripts]
     with ThreadPoolExecutor(max_workers=8) as pool:

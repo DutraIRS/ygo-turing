@@ -1,29 +1,24 @@
 import cards
 from ocgcore import Location
+from openings import FILLER, SEVENTEEN_TURNS
 from table import IllegalMove, Table
 
-# draw order of the 13 cards that matter; one legal shuffle among many
-DRAW_ORDER = (
-    cards.GEMINI_ELF, cards.MARIONETTE, cards.FLINT_LOCK, cards.FLINT_LOCK, cards.MONSTER_EYE,
-    cards.BROKER, cards.MORALE_BOOST, cards.RED_MEDICINE, cards.FLINT, cards.EXCAVATION,
-    cards.EXCAVATION, cards.POLYMERIZATION, cards.POLYMERIZATION,
-)
-SUMMON_ORDER = DRAW_ORDER[:6]
 DECK_SIZE = 40
-FULL_HAND = 7
 SPELL_COUNTER = 0x1
-# Flint Lock has two effects; only the second one, "give Flint away", is unlimited
-GIVE_FLINT = 1
 
 
 class Duel(Table):
-    def __init__(self, engine):
-        super().__init__(engine, engine.create_duel())
+    def __init__(self, engine, opening=SEVENTEEN_TURNS):
+        owner = 0 if opening.goes_first else 1
+        super().__init__(engine, engine.create_duel(), owner)
+        self.opening = opening
         self.actions = 0
         self.picks = []
         filler = engine.vanilla_monsters(DECK_SIZE, excluded=cards.GEMINI_ELF)
-        decks = ([*DRAW_ORDER, *filler[:DECK_SIZE - len(DRAW_ORDER)]], filler)
-        for player, deck in enumerate(decks):
+        spare = iter(filler)
+        stacked = [next(spare) if code is FILLER else code for code in opening.deck]
+        decks = {owner: [*stacked, *spare][:DECK_SIZE], 1 - owner: filler}
+        for player, deck in decks.items():
             # the last card added is the top of the deck
             for code in reversed(deck):
                 engine.add_card(self.handle, player, code, Location.DECK)
@@ -45,7 +40,7 @@ class Duel(Table):
         return self.life_points(), self.spell_counters(), self.polymerizations_in_hand()
 
     def can_gain_life(self):
-        return self.can_activate(cards.FLINT_LOCK, GIVE_FLINT)
+        return self.can_activate(cards.FLINT_LOCK, cards.GIVE_FLINT)
 
     def can_excavate(self):
         return self.can_activate(cards.EXCAVATION)
@@ -62,38 +57,38 @@ class Duel(Table):
 
     def gain_life(self):
         """Move G: Flint passes to the other Flint Lock, +1000 LP."""
-        self._play(cards.FLINT_LOCK, [cards.FLINT_LOCK], GIVE_FLINT)
+        self.play(cards.FLINT_LOCK, [cards.FLINT_LOCK], cards.GIVE_FLINT)
 
     def pay_life(self):
         """Move E: pay 1000 LP to take back a Polymerization."""
-        self._play(cards.MONSTER_EYE, [cards.POLYMERIZATION])
+        self.play(cards.MONSTER_EYE, [cards.POLYMERIZATION])
 
     def excavate(self, target=cards.EXCAVATION):
         """Move X: discard both Polymerizations to swap the two Excavations, +1 Spell Counter."""
-        self._play(cards.EXCAVATION, [cards.POLYMERIZATION, target])
+        self.play(cards.EXCAVATION, [cards.POLYMERIZATION, target])
 
     def remove_counters(self):
         """Move R: remove 2 Spell Counters aiming at the indestructible Magical Broker."""
-        self._play(cards.MARIONETTE, [cards.BROKER])
+        self.play(cards.MARIONETTE, [cards.BROKER])
 
     def attack_directly(self):
         """Move A: attack with Magical Marionette."""
         self.attack(cards.MARIONETTE)
 
+    # the opening
+
     def set_up(self):
-        """Play the opening turns up to position P; the opponent only passes."""
-        for code in SUMMON_ORDER:
-            self.summon(code)
-            self.end_turn()
-        while len(self.codes_in(Location.HAND)) < FULL_HAND:
-            self.end_turn()
-        self._play(cards.MORALE_BOOST)
-        self._play(cards.RED_MEDICINE)
-        self._play(cards.FLINT, [cards.FLINT_LOCK])
-        # no second Excavation in the Graveyard yet, so the first one takes back a Polymerization
-        self.excavate(cards.POLYMERIZATION)
-        self.pay_life()
-        self.excavate()
+        """Play the opening up to position P; the opponent only passes."""
+        self.opening.play(self)
+
+    def tribute_summon(self, code, tribute):
+        self.picks = [tribute]
+        self.summon(code)
+
+    def pendulum_summon(self, scale, codes):
+        """Special Summon the listed monsters from the hand; scale is the card in the left Pendulum Zone."""
+        self.picks = list(codes)
+        self.special_summon(scale)
 
     def choose_cards(self, prompt):
         wanted = self.picks.pop(0)
@@ -102,7 +97,16 @@ class Duel(Table):
             raise IllegalMove(f"card {wanted} is not a legal choice")
         return chosen[:prompt.minimum]
 
-    def _play(self, code, picks=(), effect=None):
+    def choose_card(self, prompt):
+        if not self.picks:
+            return None
+        wanted = self.picks.pop(0)
+        chosen = [index for index, option in enumerate(prompt.options) if option.code == wanted]
+        if not chosen:
+            raise IllegalMove(f"card {wanted} is not a legal choice")
+        return chosen[0]
+
+    def play(self, code, picks=(), effect=None):
         """Activate a card; picks lists the card chosen at each following prompt, in order."""
         self.picks = list(picks)
         self.activate(code, effect)

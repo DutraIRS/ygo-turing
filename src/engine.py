@@ -13,6 +13,11 @@ TYPE_NORMAL_MONSTER = 0x11
 COPY_LIMIT = 3
 LOG_ERROR = 0
 NO_SETCODES = (ctypes.c_uint16 * 1)(0)
+# the database packs the Pendulum Scales into the level column
+CARD_COLUMNS = {
+    "alias": "alias", "type": "type", "level": "level & 255", "attribute": "attribute", "race": "race",
+    "attack": "atk", "defense": "def", "lscale": "(level >> 24) & 255", "rscale": "(level >> 16) & 255",
+}
 
 
 class EngineError(Exception):
@@ -106,16 +111,15 @@ class Engine:
 
     def _card_row(self, code):
         row = self.database.execute(
-            "select alias, type, level, attribute, race, atk, def from datas where id = ?", (code,)
+            f"select {', '.join(CARD_COLUMNS.values())} from datas where id = ?", (code,)
         ).fetchone()
         if row is None:
             raise EngineError(f"card {code} missing from database")
-        return dict(zip(("alias", "type", "level", "attribute", "race", "attack", "defense"), row))
+        return dict(zip(CARD_COLUMNS, row))
 
     def _read_card(self, _payload, code, data):
         try:
             row = self._card_row(code)
-            row["level"] &= 0xFF  # the database packs Pendulum Scales into the same column
             card = data.contents
             card.code, card.setcodes = code, NO_SETCODES
             for name, value in row.items():

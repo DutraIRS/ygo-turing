@@ -1,6 +1,5 @@
 from assembly import ProgramError, parse
 from duel import Duel
-from table import FIRST_PLAYER
 
 MOVES = {
     "G": Duel.gain_life,
@@ -54,4 +53,4 @@ def run(duel, source, on_label=ignore, on_move=ignore, limit=None):
                 for move in moves:
                     MOVES[move](duel)
                     on_move(move)
-    return duel.winner == FIRST_PLAYER
+    return duel.winner == duel.player
