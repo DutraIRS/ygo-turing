@@ -9,7 +9,7 @@ Several trading card games are known to simulate computers. Such a statement can
 \end{itemize}
 This paper proves a statement of the third kind for Yu-Gi-Oh!, within a single turn.
 
-A statement of the third kind needs a restriction on the player. If the strategy may be any computable function of the history of the duel, the strategy can simulate a Turing machine by itself, and the cards contribute nothing but a game that does not end. We therefore restrict the player to a \emph{controller}: a finite automaton whose only information about the game is whether each of two particular moves is currently legal. A finite automaton has bounded memory, so all unbounded memory is in the game, and every branch of the computation is decided by the rules.
+A statement of the third kind is meaningful only if the player is weak. A player whose strategy may be any computable function of the history of the duel can simulate a Turing machine alone. The cards would then contribute nothing except a duel that does not end. We therefore restrict the player to a \emph{controller}. A controller is a finite automaton: a fixed finite list of instructions whose only memory is its current position in the list. Its only information about the game is whether each of two particular moves is legal at that moment. Such a player cannot store an unbounded number, so the counters of the computation are stored in the game. It also cannot compare them with zero, so at every branch of the computation the rules decide the direction, by making a move legal or illegal.
 
 \topic{Contributions.}
 \begin{enumerate}
@@ -476,7 +476,13 @@ return x;
 
 \Cref{tab:fibonacci} gives the cost. The numbers follow from~\cref{tab:translation} by executing the two-counter program. The growth is the price of two counters and not of the card game: the duel adds a factor of at most 10 to the number of steps of the two-counter program.
 
-\Cref{prop:cost} in~\cref{app:cost} gives the number \(T(n)\) of card activations in closed form. It is asymptotically \(\tfrac{1562}{21}\,2^{F(n)}5^{F(n+1)}\), so the cost is doubly exponential in \(n\): \(T(5)=946{,}994{,}352\) and \(T(6)=23{,}247{,}691{,}569{,}232\). For \(n=5\) the run passes through \(a=2^{5}\cdot 5^{8}=12{,}500{,}000\), which needs 25,000,000 Spell Counters.
+The cost can also be written as a formula. Each \asm{inc} or \asm{dec} on a register multiplies \(a\) by a prime or tries to divide it by one, and by~\cref{lem:cost} it costs a fixed multiple of the current value of \(a\), up to rounding. Adding these costs over all instructions that the program executes gives the exact number \(T(n)\) of card activations for the input \(n\). This is~\cref{prop:cost} in~\cref{app:cost}.
+
+The formula shows where the cost comes from. In the last pass of the loop, \(a\) reaches \(2^{F(n)}5^{F(n+1)}\), and for large \(n\) almost all card activations belong to that pass:
+\[
+\frac{T(n)}{2^{F(n)}\,5^{F(n+1)}} \;\longrightarrow\; \frac{1562}{21}\approx 74.4 \qquad (n\to\infty).
+\]
+The exponents are Fibonacci numbers, which grow exponentially, so \(T(n)\) is doubly exponential in \(n\). The two values after those of~\cref{tab:fibonacci} are \(T(5)=946{,}994{,}352\) and \(T(6)=23{,}247{,}691{,}569{,}232\). In the run with \(n=5\) the counter \(a\) reaches \(2^{5}\cdot 5^{8}=12{,}500{,}000\), which is 25,000,000 Spell Counters on \card{Magical Marionette}.
 
 \section{Execution on a duel engine}
 \label{sec:engine}
