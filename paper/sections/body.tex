@@ -13,7 +13,7 @@ A statement of the third kind needs a restriction on the player. If the strategy
 
 \topic{Contributions.}
 \begin{enumerate}
-\item A position \(P\) (\cref{fig:board}) that is reached by legal play on turn 17 of a duel between two 40-card decks (\cref{lem:reachable}). It uses ten different cards, none of them restricted.
+\item A position \(P\) (\cref{fig:board}) that is reached by legal play on turn 17 of a duel between two 40-card decks (\cref{lem:reachable}). It uses ten different cards, none of them restricted. With six further unrestricted cards, \(P\) is reached on turn 2 (\cref{app:fast}).
 \item Four repeatable moves in \(P\) and the exact condition under which each of them is legal (\cref{lem:moves}). They turn the Life Points of the player and the Spell Counters on one monster into two counters that can be incremented, decremented and tested for zero (\cref{lem:gadgets}).
 \item A controller for every two-counter machine that simulates it within one Main Phase and wins the duel if and only if the machine halts (\cref{thm:main}). Hence the set of winning controllers is \(\Sigma^0_1\)-complete (\cref{cor:undecidable}), and one fixed controller has a \(\Sigma^0_1\)-complete set of winning positions (\cref{cor:universal}).
 \item Translations in both directions between controllers and a small assembly language, and a compiler for programs with any number of registers (\cref{sec:programs}), illustrated by an addition and a Fibonacci program.
@@ -155,6 +155,8 @@ The position \(P\) is reachable in a legal duel in which both players start with
 \begin{proof}
 Player 1 goes first, and Player 2 takes no action other than drawing and discarding. \Cref{app:opening} lists both decks, an order of Player 1's deck and every action of Player 1. Each action is legal under the rules of~\cref{sec:primer}: there is one Normal Summon per turn, and \card{Magical Marionette}, which has Level 5, is summoned with one Tribute. Player 1 holds at most six cards at the end of each turn, and neither deck runs out. The play ends in \(P\) on turn 17.
 \end{proof}
+
+The number of turns is a consequence of using only the ten cards of the construction. \Cref{app:fast} gives a second opening, with six further cards, that reaches \(P\) on turn 2.
 
 \section{The moves}
 \label{sec:moves}
@@ -483,7 +485,7 @@ The proof depends on reading card texts correctly. As an independent check, the 
 A duel is created with the decks of~\cref{app:opening} and 8000 LP for each player. The opening of~\cref{app:opening} is played move by move up to \(P\). The controller is then interpreted as in~\cref{def:controller}. Each move is sent to the engine as the corresponding activation, and it is an error if the engine does not offer that activation. The two tests ask the engine whether it currently offers the activation of \card{Monster Eye} or of the effect of \card{Magical Marionette} that removes counters. The interpreter reads nothing else from the duel. For the output only, the program also reads \(\LP\) and \(\SC\) from the engine and prints the counters that they encode.
 
 \topic{Runs.}
-\Cref{tab:runs} lists the runs. In each of them the engine declared Player 1 the winner in turn 17 and never offered Player 2 a choice during that turn. The positions of~\cref{tab:trace}, its numbers of activations and those of the first three rows of~\cref{tab:fibonacci} were reproduced exactly. With the option \asm{--cards} the program prints every card as it is played.
+\Cref{tab:runs} lists the runs. In each of them the engine declared Player 1 the winner in turn 17 and never offered Player 2 a choice during that turn. The positions of~\cref{tab:trace}, its numbers of activations and those of the first three rows of~\cref{tab:fibonacci} were reproduced exactly. With the option \asm{-{}-cards} the program prints every card as it is played. \Cref{app:fast} reports the same runs with the opening on turn 2.
 
 \begin{table}[t]
 \centering
