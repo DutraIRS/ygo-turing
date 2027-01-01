@@ -1,0 +1,25 @@
+# local only
+tests/
+correction/
+
+# downloaded or built: engine, card data, card images
+data/
+build/
+paper/art/
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# latex build files
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.vtc
+paper/*.xdv
