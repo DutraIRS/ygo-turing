@@ -458,7 +458,7 @@ return x;
 
 \begin{table}[t]
 \centering
-\caption{The Fibonacci program as a duel. The last column counts all card activations of the turn, including the six that lead to \(P\). The values for \(n\leq 2\) were confirmed on the engine.}
+\caption{The Fibonacci program as a duel. The last column counts all card activations of the turn, including the six that lead to \(P\). The values for \(n\leq 3\) were confirmed on the engine.}
 \label{tab:fibonacci}
 \small
 \begin{tabular}{@{}ccrrr@{}}
@@ -476,6 +476,8 @@ return x;
 
 \Cref{tab:fibonacci} gives the cost. The numbers follow from~\cref{tab:translation} by executing the two-counter program. The growth is the price of two counters and not of the card game: the duel adds a factor of at most 10 to the number of steps of the two-counter program.
 
+\Cref{prop:cost} in~\cref{app:cost} gives the number \(T(n)\) of card activations in closed form. It is asymptotically \(\tfrac{1562}{21}\,2^{F(n)}5^{F(n+1)}\), so the cost is doubly exponential in \(n\): \(T(5)=946{,}994{,}352\) and \(T(6)=23{,}247{,}691{,}569{,}232\). For \(n=5\) the run passes through \(a=2^{5}\cdot 5^{8}=12{,}500{,}000\), which needs 25,000,000 Spell Counters.
+
 \section{Execution on a duel engine}
 \label{sec:engine}
 
@@ -485,7 +487,7 @@ The proof depends on reading card texts correctly. As an independent check, the 
 A duel is created with the decks of~\cref{app:opening} and 8000 LP for each player. The opening of~\cref{app:opening} is played move by move up to \(P\). The controller is then interpreted as in~\cref{def:controller}. Each move is sent to the engine as the corresponding activation, and it is an error if the engine does not offer that activation. The two tests ask the engine whether it currently offers the activation of \card{Monster Eye} or of the effect of \card{Magical Marionette} that removes counters. The interpreter reads nothing else from the duel. For the output only, the program also reads \(\LP\) and \(\SC\) from the engine and prints the counters that they encode.
 
 \topic{Runs.}
-\Cref{tab:runs} lists the runs. In each of them the engine declared Player 1 the winner in turn 17 and never offered Player 2 a choice during that turn. The positions of~\cref{tab:trace}, its numbers of activations and those of the first three rows of~\cref{tab:fibonacci} were reproduced exactly. With the option \asm{-{}-cards} the program prints every card as it is played. \Cref{app:fast} reports the same runs with the opening on turn 2.
+\Cref{tab:runs} lists the runs. In each of them the engine declared Player 1 the winner in turn 17 and never offered Player 2 a choice during that turn. The positions of~\cref{tab:trace}, its numbers of activations and those of the first four rows of~\cref{tab:fibonacci} were reproduced exactly. With the option \asm{-{}-cards} the program prints every card as it is played. \Cref{app:fast} reports the same runs with the opening on turn 2.
 
 \begin{table}[t]
 \centering
@@ -503,12 +505,13 @@ Collatz iteration & two counters & \(a=1\) & halts & 189 \\
  & & \(a=6\) & halts & 1,245 \\
 Fibonacci & four registers & \(n=1\) & \(x=1\) & 1,294 \\
  & & \(n=2\) & \(x=1\) & 11,446 \\
+ & & \(n=3\) & \(x=2\) & 114,866 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \topic{Scope.}
-These runs are finite checks of the card interactions and of the translations. They are no substitute for the proof. The engine stores Spell Counters in 16 bits and LP in 32 bits. It also becomes slower as a turn becomes longer: on a laptop it executed the first 4,000 card activations of a turn at 172 per second and the next 4,000 at 63 per second. For this reason \cref{tab:runs} stops at \(n=2\), and the last two rows of \cref{tab:fibonacci} are computed and not played. The engine and its scripts are maintained by a community and are not published by Konami. In one respect the engine differs from the rules without affecting the result: it does not stop LP at 0, so after the final attack of the addition program it reports \(-1200\) LP for Player 2.
+These runs are finite checks of the card interactions and of the translations. They are no substitute for the proof. The engine stores Spell Counters in 16 bits and LP in 32 bits. It also becomes slower as a turn becomes longer: on a laptop it executed the first 4,000 card activations of a turn at 172 per second and the next 4,000 at 63 per second, and the run with \(n=3\) took 2 hours and 26 minutes. For this reason \cref{tab:runs} stops at \(n=3\), and the last row of \cref{tab:fibonacci} is computed and not played. The 16 bits of the Spell Counters suffice for \(n=4\), which needs 50,000 of them, and not for \(n=5\). The engine and its scripts are maintained by a community and are not published by Konami. In one respect the engine differs from the rules without affecting the result: it does not stop LP at 0, so after the final attack of the addition program it reports \(-1200\) LP for Player 2.
 
 \section{Limits and open problems}
 \label{sec:limits}

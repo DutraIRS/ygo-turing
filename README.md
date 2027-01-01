@@ -56,7 +56,7 @@ python src/main.py programs/collatz.asm a=6 --watch halt
 python src/main.py programs/fibonacci.asm n=2 --watch loop --watch done
 ```
 
-The engine gets slower as a turn gets longer. Fibonacci with `n=2` needs 11,446 card activations and takes a few minutes. `n=3` needs 114,866.
+The engine gets slower as a turn gets longer. Fibonacci with `n=2` needs 11,446 card activations and takes a few minutes. `n=3` needs 114,866 and takes about two and a half hours.
 
 ## The two languages
 

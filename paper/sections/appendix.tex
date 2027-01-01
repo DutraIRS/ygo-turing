@@ -152,6 +152,53 @@ It differs from the position of~\cref{fig:board} only in cards that no move uses
 \topic{Run on the engine.}
 The option \asm{-{}-turn2} of the program of~\cref{app:reproduce} plays this opening, which takes 48 card activations instead of six. The addition, the four Collatz runs and the Fibonacci run with \(n=1\) of~\cref{tab:runs} were repeated with it. In each run the engine reached \((8500,5,0)\) in turn 2, declared Player 1 the winner in that turn after 42 more card activations than in~\cref{tab:runs}, and offered Player 2 no choice during the turn.
 
+\section{The cost of the Fibonacci program}
+\label{app:cost}
+
+This appendix derives the numbers of card activations in~\cref{tab:fibonacci}. By~\cref{tab:translation}, \asm{inc a} costs 10 card moves, \asm{inc b} costs 4, a successful \asm{dec a} costs 1 and a successful \asm{dec b} costs 7. Tests, jumps and failed decrements cost none.
+
+\begin{lemma}
+\label{lem:cost}
+Let \(a=v\geq 1\) and \(b=0\), and let \(p\) be the prime of the register \asm{r}. The translation of \asm{inc r} costs \((12+10p)\,v\) card moves. The translation of \asm{dec r, l} costs \((1+21/p)\,v\) card moves if \(p\) divides \(v\), and \(11v+11\lfloor v/p\rfloor\) otherwise.
+\end{lemma}
+\begin{proof}
+For \asm{inc r}, the first loop executes \asm{dec a} and \asm{inc b} \(v\) times each, and the second loop executes \asm{dec b} \(v\) times and \asm{inc a} \(pv\) times. The cost is \(v+4v+7v+10pv\). For \asm{dec r, l}, write \(v=qp+s\) with \(0\leq s<p\). The first loop executes \asm{dec a} \(v\) times and \asm{inc b} \(q\) times. If \(s=0\), the loop at \asm{X.exact} executes \asm{dec b} and \asm{inc a} \(q\) times each, and the cost is \(v+4q+17q\). If \(s>0\), the instructions at the labels \asm{X.rest} execute \asm{inc a} \(s\) times, and the loop at \asm{X.undo} executes \asm{dec b} \(q\) times and \asm{inc a} \(pq\) times. The cost is \(v+4q+10s+7q+10pq=11v+11q\).
+\end{proof}
+
+\begin{proposition}
+\label{prop:cost}
+For \(0\leq i<n\) let \(f=F(i)\), \(g=F(i+1)\), \(h=F(i+2)\) and \(c=7^{\,n-i-1}\), and let
+\[
+\begin{aligned}
+L_i \;=\;{} & 28\cdot 2^f 3^g c \\
+ & {}+ \tfrac{85}{3}\,3^g c\,(5^f-2^f) + \tfrac{1}{2}\,(33\cdot 3^g 5^f c-11) \\
+ & {}+ \tfrac{180}{7}\,5^f c\,(10^g-3^g) + 11\cdot 2^g 5^h c + 11\,\lfloor 2^g 5^h c/3\rfloor \\
+ & {}+ 34\cdot 2^g c\,(5^h-3^h) + 11\cdot 2^g 3^h c + 11\,\lfloor 2^g 3^h c/5\rfloor .
+\end{aligned}
+\]
+Let \(A=2^{F(n)}3^{F(n+1)}\). In the duel of the Fibonacci program with input \(n\), the number of card activations before the attack, including the six that lead to \(P\), is
+\[
+T(n) \;=\; 188 + \tfrac{41}{3}\,(7^n-1) + 42\cdot 7^n + \sum_{i=0}^{n-1} L_i + 11A + 11\,\lfloor A/7\rfloor .
+\]
+Moreover, \(T(n)\big/\bigl(2^{F(n)}5^{F(n+1)}\bigr)\) tends to \(1562/21\) as \(n\to\infty\).
+\end{proposition}
+\begin{proof}
+All costs are taken from~\cref{lem:cost}. The constant 188 consists of the six activations that lead to \(P\), the 22 moves of the first line of~\cref{tab:translation}, the 10 moves of the instruction \asm{inc a} that sets \(a=1\), and the 150 moves of \asm{halt} before the attack. The \(n\) instructions \asm{inc n} are executed at \(a=1,7,\dots,7^{n-1}\) and cost \(82\,(7^n-1)/6\) in total. The instruction \asm{inc y} is executed at \(a=7^n\) and costs \(42\cdot 7^n\).
+
+Pass \(i\) of the loop starts with \(a=2^f 3^g\cdot 7c\), and the four lines of \(L_i\) are the costs of its four parts.
+\begin{itemize}
+\item The instruction \asm{dec n} succeeds at \(a=2^f3^g\cdot 7c\) and costs \(4a\).
+\item For \(0\leq j<f\), the loop at \asm{move} executes \asm{dec x} at \(a_j=2^{f-j}3^g5^jc\) and \asm{inc t} at \(a_j/2\). This costs \(\tfrac{23}{2}a_j+31a_j\), and \(\sum_j 2^{f-j}5^j=\tfrac{2}{3}(5^f-2^f)\). Then \asm{dec x} fails at the odd number \(a=3^g5^fc\) and costs \(11a+11(a-1)/2\).
+\item For \(0\leq j<g\), the loop at \asm{add} executes \asm{dec y} at \(a_j=2^j3^{g-j}5^{f+j}c\), \asm{inc x} at \(a_j/3\) and \asm{inc t} at \(2a_j/3\). This costs \(8a_j+\tfrac{32}{3}a_j+\tfrac{124}{3}a_j=60a_j\), and \(\sum_j 10^j3^{g-j}=\tfrac{3}{7}(10^g-3^g)\). Then \asm{dec y} fails at \(a=2^g5^hc\).
+\item For \(0\leq j<h\), the loop at \asm{back} executes \asm{dec t} at \(a_j=2^g3^j5^{h-j}c\) and \asm{inc y} at \(a_j/5\). This costs \(\tfrac{26}{5}a_j+\tfrac{42}{5}a_j\), and \(\sum_j 3^j5^{h-j}=\tfrac{5}{2}(5^h-3^h)\). Then \asm{dec t} fails at \(a=2^g3^hc\).
+\end{itemize}
+After the last pass, \asm{dec n} fails at \(a=A\) and costs \(11A+11\lfloor A/7\rfloor\).
+
+For the limit, let \(D=2^{F(n)}5^{F(n+1)}\). In pass \(n-1\) we have \(c=1\) and \(5^f10^g=2^g5^h=D\), so the four terms of \(L_{n-1}\) that contain \(5^f10^g\) or \(2^g5^h\) differ from \(\bigl(\tfrac{180}{7}+11+\tfrac{11}{3}+34\bigr)D=\tfrac{1562}{21}D\) by less than 11. Every other term of \(L_{n-1}\) and the last two terms of \(T(n)\) are at most a constant times \(2^{F(n)}3^{F(n+1)}\). Every term of \(L_i\) with \(i\leq n-2\) is at most a constant times \(7^n2^{F(n-1)}5^{F(n)}\), and the remaining terms of \(T(n)\) are at most a constant times \(7^n\). Divided by \(D\), these bounds are \({(3/5)}^{F(n+1)}\) and \(7^n/\bigl(2^{F(n-2)}5^{F(n-1)}\bigr)\), and both still tend to 0 after multiplication by \(n\).
+\end{proof}
+
+The formula gives the last column of~\cref{tab:fibonacci}, and \(T(5)=946{,}994{,}352\) and \(T(6)=23{,}247{,}691{,}569{,}232\).
+
 \section{Reproducing the runs}
 \label{app:reproduce}
 
