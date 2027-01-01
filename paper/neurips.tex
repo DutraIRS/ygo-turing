@@ -1,0 +1,47 @@
+\documentclass{article}
+
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[preprint]{neurips_2025}
+\usepackage[T1]{fontenc}
+\usepackage{amsthm}
+\usepackage{microtype}
+\usepackage{xcolor}
+\input{sections/macros}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\topic}[1]{\paragraph{#1}}
+
+\title{A Universal Machine Within a Single Turn of Yu-Gi-Oh!}
+\author{%
+  Iago Dutra \\
+  School of Applied Mathematics \\
+  Funda\c{c}\~ao Getulio Vargas \\
+  Rio de Janeiro, Brazil \\
+  \texttt{iago.dutra@fgv.br}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/body}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\crefalias{section}{appendix}
+\input{sections/appendix}
+
+\end{document}

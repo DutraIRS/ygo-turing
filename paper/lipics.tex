@@ -1,0 +1,33 @@
+\documentclass[a4paper,USenglish,cleveref,autoref]{lipics-v2021}
+
+\input{sections/macros}
+\hideLIPIcs
+\nolinenumbers
+\newcommand{\topic}[1]{\subparagraph*{#1}}
+\bibliographystyle{plainurl}
+
+\title{A Universal Machine Within a Single Turn of Yu-Gi-Oh!}
+\author{Iago Dutra}{School of Applied Mathematics, Funda\c{c}\~ao Getulio Vargas, Praia de Botafogo, 190, 22250-900, Rio de Janeiro, Brazil}{iago.dutra@fgv.br}{}{}
+\authorrunning{I. Dutra}
+\Copyright{Iago Dutra}
+\ccsdesc[500]{Theory of computation~Computability}
+\ccsdesc[300]{Theory of computation~Abstract machines}
+\keywords{Yu-Gi-Oh!, Turing completeness, counter machines, undecidability, trading card games}
+\supplementdetails[subcategory={Source code}]{Software}{\repository}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/body}
+
+\bibliography{references}
+
+\appendix
+\crefalias{section}{appendix}
+\input{sections/appendix}
+
+\end{document}

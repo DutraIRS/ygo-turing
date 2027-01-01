@@ -1,0 +1,653 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Several trading card games are known to simulate computers. Such a statement can mean three different things, which differ in who does the computing.
+\begin{itemize}
+\item \emph{Forced computation.} The rules leave the players no choice, and the game itself runs a universal machine. Churchill, Biderman and Herrick~\cite{churchill2021} achieve this for Magic: The Gathering.
+\item \emph{Strategic hardness.} Deciding who wins, or whether a given strategy wins, is undecidable. For Yu-Gi-Oh!, Nicolosi, Pisciotta and Bresolin~\cite{nicolosi2026} and Niu~\cite{niu2026hard} prove results of this kind for duels of unbounded length.
+\item \emph{Player-driven computation.} A player carries out a fixed finite procedure, and the game supplies the unbounded memory and enforces the operations on it.
+\end{itemize}
+This paper proves a statement of the third kind for Yu-Gi-Oh!, within a single turn.
+
+A statement of the third kind needs a restriction on the player. If the strategy may be any computable function of the history of the duel, the strategy can simulate a Turing machine by itself, and the cards contribute nothing but a game that does not end. We therefore restrict the player to a \emph{controller}: a finite automaton whose only information about the game is whether each of two particular moves is currently legal. A finite automaton has bounded memory, so all unbounded memory is in the game, and every branch of the computation is decided by the rules.
+
+\topic{Contributions.}
+\begin{enumerate}
+\item A position \(P\) (\cref{fig:board}) that is reached by legal play on turn 17 of a duel between two 40-card decks (\cref{lem:reachable}). It uses ten different cards, none of them restricted.
+\item Four repeatable moves in \(P\) and the exact condition under which each of them is legal (\cref{lem:moves}). They turn the Life Points of the player and the Spell Counters on one monster into two counters that can be incremented, decremented and tested for zero (\cref{lem:gadgets}).
+\item A controller for every two-counter machine that simulates it within one Main Phase and wins the duel if and only if the machine halts (\cref{thm:main}). Hence the set of winning controllers is \(\Sigma^0_1\)-complete (\cref{cor:undecidable}), and one fixed controller has a \(\Sigma^0_1\)-complete set of winning positions (\cref{cor:universal}).
+\item Translations in both directions between controllers and a small assembly language, and a compiler for programs with any number of registers (\cref{sec:programs}), illustrated by an addition and a Fibonacci program.
+\item An implementation that plays these controllers on an open-source duel engine, starting from the opening hand (\cref{sec:engine}).
+\end{enumerate}
+
+\topic{How the claims can be checked.}
+The argument has two layers. The first is arithmetic on triples of integers: given the table in~\cref{lem:moves}, the proofs of~\cref{lem:gadgets} and~\cref{thm:main} can be verified by hand. The second is the reading of the rules behind that table. It rests on seven rule facts, which~\cref{sec:primer} lists with their sources, and on the card texts quoted in~\cref{app:texts}. As an independent check of the second layer, the implementation replays every move on a duel engine that was written by others for playing the game. \Cref{app:reproduce} gives the commands.
+
+\topic{What is not claimed.}
+All moves of the construction are voluntary. Player 1 may stop at any time and may also win from \(P\) without computing anything. The result therefore says nothing about optimal play, and it is not a forced computation in the sense of~\cite{churchill2021}. \Cref{sec:limits} discusses what a forced version would require.
+
+\section{Related work}
+\label{sec:related}
+
+\Cref{tab:related} places the result among the closest ones.
+
+\begin{table}[t]
+\centering
+\caption{Computability results for card games. The third column states what selects the moves during the computation.}
+\label{tab:related}
+\small
+\setlength{\tabcolsep}{4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\begin{tabular}{@{}L{1.45cm}L{1.9cm}L{3.0cm}L{1.7cm}L{4.2cm}@{}}
+\toprule
+Work & Game & Moves selected by & Duration & Result \\
+\midrule
+\cite{churchill2021} & Magic & the rules; all moves are forced & many turns & a universal Turing machine runs; the winner is undecidable \\
+\cite{biderman2020} & Magic & two optimal players & many turns & mate-in-\(n\) is \(\Delta^0_n\)-hard \\
+\cite{nicolosi2026} & Yu-Gi-Oh! & a computable strategy & many turns & ``the given strategy wins'' is \(\Pi^1_1\)-complete \\
+\cite{niu2026hard} & Yu-Gi-Oh! & two optimal players & many turns & ``a forced win exists'' is \(\Pi^1_1\)-complete \\
+\cite{duelmasters2026} & Duel Masters & the rules & one turn & Turing complete \\
+\cite{kuptsov2026} & UNO, infinite draw pile & a fixed greedy policy & unbounded & simulates two-counter machines; \(\Sigma^0_1\)-complete \\
+this paper & Yu-Gi-Oh! & a finite controller with two legality tests & one Main Phase & ``the controller wins'' is \(\Sigma^0_1\)-complete \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\topic{Magic: The Gathering.}
+Churchill, Biderman and Herrick~\cite{churchill2021} embed a universal Turing machine in a game of Magic in which all moves of both players are forced, so the winner cannot be determined by an algorithm. Biderman~\cite{biderman2020} shows that the mate-in-\(n\) problem for Magic is \(\Delta^0_n\)-hard and that optimal play is not arithmetic in general. Chatterjee and Ibsen-Jensen~\cite{chatterjee2016} show that deciding the legality of a single step is already coNP-complete.
+
+\topic{Yu-Gi-Oh!}
+Nicolosi, Pisciotta and Bresolin~\cite{nicolosi2026} prove that deciding whether a given computable strategy wins from a given state is \(\Pi^1_1\)-complete. In their construction the configuration of a Turing machine is stored as one number of Spell Counters, and the strategy, which may be any computable function, computes the next configuration. Niu~\cite{niu2026hard} proves that the existence of a forced win from a reachable position is \(\Pi^1_1\)-complete for two fixed decks, by simulating a tape machine through battles over many turns, and constructs a position in which every winning strategy is noncomputable~\cite{niu2026noncomputable}. These results concern the strategic complexity of the game, and in that respect they are much stronger than~\cref{cor:undecidable}. The present result is of a different kind: the computation fits in one Main Phase, the player is a finite automaton, and the rules perform the zero tests. The repository of~\cite{niu2026hard} lists a project on Turing completeness and a compiler for Yu-Gi-Oh!\ as unreleased at the time of writing.
+
+The interaction of \card{Flint Lock} and \card{Morale Boost} behind our move \(\mv{G}\) is a loop that is well known among players~\cite{yugipedia}. Both~\cite{nicolosi2026} and~\cite{niu2026hard} use it.
+
+\topic{Other games.}
+A recent preprint reports that Duel Masters is Turing complete within a single turn through forced processing~\cite{duelmasters2026}. Kuptsov and Khaziev~\cite{kuptsov2026} simulate two-counter machines in UNO with an ultimately periodic infinite draw pile, where both players follow a fixed greedy policy. Bounded versions of card games are hard for classical complexity classes: UNO~\cite{demaine2010} and puzzles in Hearthstone~\cite{hoffmann2020} are NP-hard, and perfect-information Hearthstone is PSPACE-hard~\cite{zhang2023}. Undecidability has also been shown for video games, for example for generalized Super Mario Bros.\ levels through counter machines~\cite{mario2024} and for Braid~\cite{hamilton2014}.
+
+\section{Yu-Gi-Oh!\ for non-players}
+\label{sec:primer}
+
+This section summarises the part of the official rulebook~\cite{rulebook} that the construction uses. Readers who know the game can skip to the rule facts at the end.
+
+\topic{Players and cards.}
+A duel is played by two players. Each brings a Main Deck of 40 to 60 cards with at most three copies of any card, starts with 8000 Life Points (LP) and draws a hand of five cards. A player whose LP reach 0 loses. Each player has five Monster Zones and five Spell \& Trap Zones on the field, and a \emph{Graveyard}, which is a face-up pile for used and discarded cards.
+
+A Monster Card has a Level and an attack value (ATK). A \emph{Normal Monster} has no effect. An \emph{Effect Monster} has a rules text. Spell Cards come in several kinds, three of which appear here. A \emph{Normal Spell} is played from the hand, takes effect once and is then sent to the Graveyard. A \emph{Continuous Spell} stays on the field and applies as long as it is face-up. An \emph{Equip Spell} stays on the field attached to one monster.
+
+\topic{Turns.}
+The players alternate turns. A turn consists of the Draw Phase, in which the turn player draws one card, the Standby Phase, Main Phase 1, the Battle Phase, Main Phase 2 and the End Phase. The player who goes first does not draw on the first turn and cannot attack on it. A player who holds more than six cards at the end of their turn discards down to six.
+
+In a Main Phase the turn player may take the following actions in any order: Normal Summon one monster from the hand, once per turn, where a monster of Level 5 or 6 requires sending one monster they control to the Graveyard as a \emph{Tribute}; activate Spell Cards from the hand; and activate effects of their face-up cards.
+
+\topic{Activating a card or an effect.}
+A text of the form ``cost; effect'' is used as follows. To activate it, the player pays the cost and chooses every target that the text asks for. The opponent may then respond by activating a card of their own. If they do not, the effect is applied, which is called \emph{resolving}. Some effects place \emph{counters} on a card. The number of counters is part of the state of the game, and other effects may depend on it or remove counters as a cost.
+
+\topic{Battle.}
+In the Battle Phase each monster in Attack Position may attack once. If the opponent controls no monsters, the attack is \emph{direct}, and the opponent loses LP equal to the ATK of the attacking monster.
+
+\topic{Rule facts.}
+The proofs use exactly the following facts.
+\begin{itemize}
+\item[(R1)] A card or effect can be activated only if its cost can be paid and a legal target exists for each target it asks for~\cite{rulebook}.
+\item[(R2)] A player may activate Spell Cards and effects ``as many times as you want during this phase, as long as you can keep paying any costs involved''~\cite{rulebook}. Limits such as ``once per turn'' are part of the text of individual cards.
+\item[(R3)] A Normal Spell Card is placed face-up in a free Spell \& Trap Zone when it is activated and is sent to the Graveyard after it resolves~\cite{rulebook}.
+\item[(R4)] A monster that cannot be destroyed by card effects can still be chosen as the target of an effect that would destroy it. The effect then resolves without destroying the monster.
+\item[(R5)] When an effect moves an Equip Spell from one monster to another, the card is equipped again, which counts for \card{Morale Boost}, and it does not leave the field.
+\item[(R6)] A player who controls no cards and whose hand and Graveyard contain only Normal Monsters has no card or effect to activate, and therefore cannot respond to anything.
+\item[(R7)] A direct attack by a monster with ATK \(x\) reduces the opponent's LP by \(x\)~\cite{rulebook}.
+\end{itemize}
+Facts (R4) and (R5) are rulings on card interactions and are not stated in the rulebook. Both agree with the behaviour of the engine of~\cref{sec:engine}, and (R5) is the basis of the loop documented in~\cite{yugipedia}.
+
+\topic{Idealisations.}
+As is standard in this area, LP and counters are unbounded natural numbers, a turn may contain any finite number of actions, and there is no time limit. A play that never ends is not a win for either player.
+
+\section{Two-counter machines}
+\label{sec:machines}
+
+\begin{definition}
+\label{def:program}
+A \emph{two-counter program} is a finite list of instructions, each of which may carry a label. It operates on two counters \(a,b\in\mathbb{N}\), and its instructions are the following.
+\begin{itemize}
+\item \asm{inc c}: add 1 to the counter \asm{c}.
+\item \asm{dec c, l}: if \asm{c} is zero, continue at the instruction labelled \asm{l}. Otherwise subtract 1 from \asm{c}.
+\item \asm{jmp l}: continue at the instruction labelled \asm{l}.
+\item \asm{halt}: stop.
+\end{itemize}
+Execution starts at the first instruction with \(a=b=0\) and proceeds from each instruction to the next one unless the instruction says otherwise. The last instruction is \asm{jmp} or \asm{halt}.
+\end{definition}
+
+This is the program machine of Minsky with two registers, written as assembly code. An input is supplied by \asm{inc} instructions at the start of the program.
+
+\begin{proposition}[Minsky~\cite{minsky1961,minsky1967}]
+\label{prop:minsky}
+The following hold.
+\begin{enumerate}
+\item The set of two-counter programs that halt is \(\Sigma^0_1\)-complete.
+\item There is a fixed list of instructions \(U\) such that the set of all \(m\) for which \(U\) halts when started with \(a=m\) and \(b=0\) is \(\Sigma^0_1\)-complete.
+\end{enumerate}
+\end{proposition}
+\begin{proof}[Proof sketch]
+Minsky simulates a program machine with registers \(r_1,\dots,r_k\) by one with two registers, where the first register holds \(2^{r_1}3^{r_2}\cdots p_k^{r_k}\) and the second is used for intermediate results. \Cref{sec:programs} repeats this construction. Part~1 follows by applying it to register machines that simulate Turing machines. For part~2, apply it to a register machine that halts on input \(n\) if and only if \(n\) belongs to a fixed \(\Sigma^0_1\)-complete set. That set then reduces to the set in question by \(n\mapsto 2^n\).
+\end{proof}
+
+The exponential encoding of the input in part~2 cannot be avoided: Schroeppel~\cite{schroeppel1972} shows that no two-counter machine started with \(n\) in one counter computes \(2^n\). \Cref{sec:programs} shows what this costs in practice.
+
+\section{The position}
+\label{sec:position}
+
+\begin{figure}[t]
+\centering
+\setlength{\cardwidth}{1.3cm}
+\begin{tikzpicture}[
+  card/.style={inner sep=0pt, outer sep=0pt},
+  tag/.style={font=\tiny, text width=1.6cm, align=center, inner sep=0pt},
+  zone/.style={font=\scriptsize\bfseries, anchor=west, fill=white, inner sep=1.5pt},
+  frame/.style={draw, rounded corners=2pt, inner xsep=0.2cm, inner ysep=0pt}]
+\boardcard{marionette}{0}{0}{8034697}{Magical Marionette}
+\boardcard{lockone}{1.55}{0}{83812099}{Flint Lock}
+\boardcard{locktwo}{3.1}{0}{83812099}{Flint Lock}
+\boardcard{eye}{4.65}{0}{84133008}{Monster Eye}
+\boardcard{broker}{6.2}{0}{72171665}{Magical Broker}
+\boardcard{hand}{8.3}{0}{98494543}{Magical Stone Excavation}
+\boardcard{flint}{1.55}{-3.4}{75560629}{Flint, on the first Flint Lock}
+\boardcard{boost}{3.1}{-3.4}{93671934}{Morale Boost}
+\boardcard{graveone}{5.2}{-3.4}{98494543}{Magical Stone Excavation}
+\boardcard{gravetwo}{6.8}{-3.4}{24094653}{Polymerization}
+\boardcard{gravethree}{8.4}{-3.4}{24094653}{Polymerization}
+\boardcard{gravefour}{10.0}{-3.4}{38199696}{Red Medicine}
+\boardcard{gravefive}{11.6}{-3.4}{69140098}{Gemini Elf}
+% one frame around each zone, with its name on the upper edge
+\node[frame, fit={([yshift=0.18cm]marionette.north west) ([yshift=-0.8cm]broker.south east)}] (monsters) {};
+\node[frame, fit={([yshift=0.18cm]hand.north west) ([yshift=-0.8cm]hand.south east)}] (handzone) {};
+\node[frame, fit={([yshift=0.18cm]flint.north west) ([yshift=-0.8cm]boost.south east)}] (spells) {};
+\node[frame, fit={([yshift=0.18cm]graveone.north west) ([yshift=-0.8cm]gravefive.south east)}] (graveyard) {};
+\node[zone] at ([xshift=4pt]monsters.north west) {Monster Zones};
+\node[zone] at ([xshift=4pt]handzone.north west) {Hand};
+\node[zone] at ([xshift=4pt]spells.north west) {Spell \& Trap Zones};
+\node[zone] at ([xshift=4pt]graveyard.north west) {Graveyard};
+\node[circle, fill=black, text=white, font=\scriptsize\bfseries, inner sep=1.5pt] at ([shift={(-0.2,-0.2)}]marionette.north east) {5};
+\node[font=\footnotesize, align=left, anchor=west] at (9.35,0.1) {\(\SC=5\) Spell Counters on\\ \card{Magical Marionette}\\[3pt] \(\LP=8500\) Life Points\\[3pt] Player 2: 8000 LP,\\ no cards on the field};
+\end{tikzpicture}
+\caption{The position \(P\), seen from the side of Player 1 in Main Phase 1 of turn 17. The numbers \(\SC\) and \(\LP\) are the memory of the machine. Player 2 has only Normal Monsters in hand, Deck and Graveyard. The card images are the property of Konami Digital Entertainment and are shown for illustration only.}
+\label{fig:board}
+\end{figure}
+
+\Cref{fig:board} shows the position \(P\). The effects that matter are the following. \Cref{app:texts} quotes the card texts.
+\begin{itemize}
+\item \card{Flint Lock} can pass a \card{Flint} that is equipped to it to another monster. This effect has no limit per turn.
+\item \card{Morale Boost}, a Continuous Spell, gives 1000 LP to the controller of an Equip Spell each time that card is equipped.
+\item \card{Monster Eye}: pay 1000 LP to add a \card{Polymerization} from the Graveyard to the hand.
+\item \card{Magical Stone Excavation}, a Normal Spell: discard two cards to add a Spell Card from the Graveyard to the hand.
+\item \card{Magical Marionette} receives one Spell Counter each time a Spell Card resolves and gains 200 ATK for each counter. It can remove two of its counters to destroy a monster.
+\item \card{Magical Broker} cannot be destroyed by card effects while its controller has a face-up Continuous Spell.
+\end{itemize}
+\card{Polymerization} is used only as a card that \card{Monster Eye} can recover. Its own effect is never activated.
+
+\begin{lemma}
+\label{lem:reachable}
+The position \(P\) is reachable in a legal duel in which both players start with 8000 LP and a Main Deck of 40 cards.
+\end{lemma}
+\begin{proof}
+Player 1 goes first, and Player 2 takes no action other than drawing and discarding. \Cref{app:opening} lists both decks, an order of Player 1's deck and every action of Player 1. Each action is legal under the rules of~\cref{sec:primer}: there is one Normal Summon per turn, and \card{Magical Marionette}, which has Level 5, is summoned with one Tribute. Player 1 holds at most six cards at the end of each turn, and neither deck runs out. The play ends in \(P\) on turn 17.
+\end{proof}
+
+\section{The moves}
+\label{sec:moves}
+
+Only a few features of the position change during the computation. Let \(\LP\) be the LP of Player 1, let \(\SC\) be the number of Spell Counters on \card{Magical Marionette}, and let \(k\in\{0,1,2\}\) be the number of copies of \card{Polymerization} in the hand of Player 1. The other copies of \card{Polymerization} are in the Graveyard. One copy of \card{Magical Stone Excavation} is in the hand and the other one is in the Graveyard. One of the two copies of \card{Flint Lock} is equipped with \card{Flint}, and it never matters which one. We write such a position as \((\LP,\SC,k)\), so \(P=(8500,5,0)\).
+
+\begin{lemma}
+\label{lem:moves}
+Let \((\LP,\SC,k)\) be a position with \(\LP\equiv 500 \pmod{1000}\). During the Main Phase, Player 1 has the following moves. Each of them leads to a position of the same form with \(\LP\equiv 500\pmod{1000}\), each can be repeated without limit, and Player 2 has no legal response to any of them.
+\begin{center}\small\upshape
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}clll@{}}
+\toprule
+Move & Action & Resulting position & Legal exactly when \\
+\midrule
+\(\mv{G}\) & \card{Flint} passes to the other \card{Flint Lock} & \((\LP+1000,\ \SC,\ k)\) & always \\
+\(\mv{E}\) & \card{Monster Eye} recovers a \card{Polymerization} & \((\LP-1000,\ \SC,\ k+1)\) & \(\LP\geq 1000\) and \(k\leq 1\) \\
+\(\mv{X}\) & \card{Excavation} recovers the other \card{Excavation} & \((\LP,\ \SC+1,\ 0)\) & \(k=2\) \\
+\(\mv{R}\) & \card{Magical Marionette} targets \card{Magical Broker} & \((\LP,\ \SC-2,\ k)\) & \(\SC\geq 2\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{lemma}
+\begin{proof}
+No effect involved carries a limit per turn, so by (R2) each move can be repeated while its conditions hold. We check the conditions with (R1).
+
+\(\mv{G}\). Exactly one \card{Flint Lock} is equipped with \card{Flint}, and the other one is a legal target because it is equipped with no \card{Flint}. There is no cost. By (R5), \card{Morale Boost} gives 1000 LP, and its second clause, on Equip Spells that leave the field, does not apply. No Spell Card is activated, so \(\SC\) does not change.
+
+\(\mv{E}\). The cost can be paid if and only if \(\LP\geq 1000\), and a \card{Polymerization} is in the Graveyard if and only if \(k\leq 1\). As \(\LP\equiv 500 \pmod{1000}\), at least 500 LP remain after the payment.
+
+\(\mv{X}\). By (R3) the activated copy of \card{Excavation} is on the field when its cost is paid. Three Spell \& Trap Zones are free, since \card{Flint} and \card{Morale Boost} occupy two. The rest of the hand consists of \(k\) copies of \card{Polymerization}, so two cards can be discarded if and only if \(k=2\). The other copy of \card{Excavation} is in the Graveyard and is a legal target. After the effect resolves, the two copies of \card{Excavation} have changed places, \(k=0\), and \card{Magical Marionette} has one more counter.
+
+\(\mv{R}\). The cost can be paid if and only if \(\SC\geq 2\). \card{Magical Broker} is a legal target by (R4). \card{Morale Boost} is a face-up Continuous Spell throughout, so \card{Magical Broker} is not destroyed and nothing else changes.
+
+In each case the new position has the stated form: \card{Flint} is again equipped to exactly one \card{Flint Lock}, and one copy of \card{Excavation} is in the hand and the other one in the Graveyard. Player 2 has no response by (R6). The effects of \card{Morale Boost} and \card{Magical Marionette} that apply during the moves are mandatory and leave no choice.
+\end{proof}
+
+We abbreviate \(\mv{C}=\mv{E}\,\mv{E}\,\mv{X}\). By~\cref{lem:moves}, if \(\LP\geq 2500\) then \(\mv{C}\) can be played from \((\LP,\SC,0)\) and leads to \((\LP-2000,\ \SC+1,\ 0)\). It converts 2000 LP into one Spell Counter.
+
+A fifth move, \(\mv{A}\), enters the Battle Phase and attacks directly with \card{Magical Marionette}. It is legal because turn 17 is not the first turn, Player 2 controls no monsters, \card{Magical Marionette} is in Attack Position, and \card{Flint}, which forbids its monster to attack, is never equipped to it. By (R7) the attack deals \(2000+200\,\SC\) damage.
+
+\section{Simulation}
+\label{sec:simulation}
+
+\begin{definition}
+\label{def:controller}
+A \emph{controller} is a finite list of lines, each of which may carry a label. A line is one of the following.
+\begin{itemize}
+\item A finite sequence of moves from \(\mv{G},\mv{E},\mv{X},\mv{R},\mv{A}\), which are played in this order.
+\item A test \asm{E? l} or \asm{R? l}: if the named move is illegal in the current position, continue at the line labelled \asm{l}.
+\item \asm{goto l}: continue at the line labelled \asm{l}.
+\end{itemize}
+Execution starts at the first line and proceeds from each line to the next one unless the line says otherwise. The controller stops at the end of the list, after it plays \(\mv{A}\), or when the next move of a sequence is illegal. It \emph{wins} if its move \(\mv{A}\) reduces the LP of Player 2 to 0.
+\end{definition}
+
+We call this notation \emph{ygo-lang}. A controller is a finite automaton: its state is the current line, and its only input is the outcome of the two tests. It cannot read \(\LP\), \(\SC\) or any other part of the position.
+
+The counters \(a\) and \(b\) of a two-counter program are represented by the position
+\begin{equation}
+\label{eq:encoding}
+\enc{a}{b} \;=\; (\LP,\SC,k) \;=\; (500+4000\,b,\ \ 2a,\ \ 0).
+\end{equation}
+
+\begin{lemma}
+\label{lem:gadgets}
+In the position \(\enc{a}{b}\) the following hold.
+\begin{enumerate}
+\item \(\mv{R}\) is legal if and only if \(a>0\), and \(\mv{E}\) is legal if and only if \(b>0\).
+\item The following sequences can be played and have the stated results.
+\begin{center}\small\upshape
+\begin{tabular}{@{}llll@{}}
+\toprule
+Operation & Sequence & Result & Moves \\
+\midrule
+add 1 to \(a\) & \(\mv{G}^4\,\mv{C}^2\) & \(\enc{a+1}{b}\) & 10 \\
+subtract 1 from \(a\), if \(a>0\) & \(\mv{R}\) & \(\enc{a-1}{b}\) & 1 \\
+add 1 to \(b\) & \(\mv{G}^4\) & \(\enc{a}{b+1}\) & 4 \\
+subtract 1 from \(b\), if \(b>0\) & \(\mv{C}^2\,\mv{R}\) & \(\enc{a}{b-1}\) & 7 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) By~\cref{lem:moves}, \(\mv{R}\) is legal if and only if \(\SC=2a\geq 2\). As \(k=0\), \(\mv{E}\) is legal if and only if \(\LP=500+4000\,b\geq 1000\).
+
+(2) Adding 1 to \(a\): after \(\mv{G}^4\) we have \(\LP\geq 4500\). The first \(\mv{C}\) needs \(\LP\geq 2500\) and leaves \(\LP\geq 2500\), so the second one can be played as well. In total \(\LP\) changes by \(4000-4000=0\) and \(\SC\) by 2. Subtracting 1 from \(b\): \(b>0\) gives \(\LP\geq 4500\), so \(\mv{C}^2\) can be played as before. It raises \(\SC\) by 2, so \(\mv{R}\) is legal and restores \(\SC\), while \(\LP\) has decreased by 4000. The other two rows follow directly from~\cref{lem:moves}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Translation of a two-counter program into a controller. Every controller starts with the line \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\), which leads from \(P\) to \(\enc{0}{0}\). Labels are kept.}
+\label{tab:translation}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Instruction & Lines of the controller & Moves \\
+\midrule
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & 10 \\
+\asm{inc b} & \(\mv{G}^4\) & 4 \\
+\asm{dec a, l} & \asm{R? l} followed by the line \(\mv{R}\) & 0 or 1 \\
+\asm{dec b, l} & \asm{E? l} followed by the line \(\mv{C}^2\,\mv{R}\) & 0 or 7 \\
+\asm{jmp l} & \asm{goto l} & 0 \\
+\asm{halt} & \({(\mv{G}^2\,\mv{C})}^{30}\,\mv{A}\) & 151 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, >=Stealth, node distance=5mm,
+  play/.style={draw, rounded corners=1pt, minimum height=6mm, inner xsep=4pt, align=center},
+  test/.style={draw, diamond, aspect=2, inner sep=1pt, align=center},
+  goal/.style={align=center, font=\footnotesize\itshape}]
+\node (ha) at (0,0) {\asm{inc a}};
+\node[play, below=of ha] (pa) {\(\mv{G}^4\,\mv{C}^2\)};
+\node[goal, below=of pa] (na) {next line};
+\draw[->] (ha) -- (pa);
+\draw[->] (pa) -- (na);
+\node (hb) at (1.9,0) {\asm{inc b}};
+\node[play, below=of hb] (pb) {\(\mv{G}^4\)};
+\node[goal, below=of pb] (nb) {next line};
+\draw[->] (hb) -- (pb);
+\draw[->] (pb) -- (nb);
+\node (hc) at (4.2,0) {\asm{dec a, l}};
+\node[test, below=of hc] (tc) {\(\mv{R}\) legal?};
+\node[play, below=of tc] (pc) {\(\mv{R}\)};
+\node[goal, below=of pc] (nc) {next line};
+\node[goal, right=6mm of tc] (zc) {line \asm{l}};
+\draw[->] (hc) -- (tc);
+\draw[->] (tc) -- node[right] {yes} (pc);
+\draw[->] (pc) -- (nc);
+\draw[->] (tc) -- node[above] {no} (zc);
+\node (hd) at (7.7,0) {\asm{dec b, l}};
+\node[test, below=of hd] (td) {\(\mv{E}\) legal?};
+\node[play, below=of td] (pd) {\(\mv{C}^2\,\mv{R}\)};
+\node[goal, below=of pd] (nd) {next line};
+\node[goal, right=6mm of td] (zd) {line \asm{l}};
+\draw[->] (hd) -- (td);
+\draw[->] (td) -- node[right] {yes} (pd);
+\draw[->] (pd) -- (nd);
+\draw[->] (td) -- node[above] {no} (zd);
+\node (he) at (11.1,0) {\asm{halt}};
+\node[play, below=of he] (pe) {\({(\mv{G}^2\,\mv{C})}^{30}\)};
+\node[play, below=of pe] (ae) {\(\mv{A}\): direct attack\\for \(2000+200\,\SC\)};
+\node[goal, below=of ae] (we) {Player 1 wins};
+\draw[->] (he) -- (pe);
+\draw[->] (pe) -- (ae);
+\draw[->] (ae) -- (we);
+\end{tikzpicture}
+\caption{What the controller does for each instruction of the program. A box is a sequence of card moves, with \(\mv{C}=\mv{E}\,\mv{E}\,\mv{X}\). A diamond is one of the two tests, and it is the only point at which the controller receives information from the game.}
+\label{fig:flowchart}
+\end{figure}
+
+\begin{theorem}
+\label{thm:main}
+Let \(M\) be a two-counter program and let \(K_M\) be the controller that~\cref{tab:translation} assigns to it. When \(K_M\) is started in the position \(P\), the following hold.
+\begin{enumerate}
+\item All play before a final attack takes place in Main Phase~1 of one turn, and Player 2 never has a legal response.
+\item After the lines of each instruction of \(M\) have been executed, the position is \(\enc{a}{b}\), where \(a\) and \(b\) are the counters of \(M\) after that instruction, and \(K_M\) continues with the lines of the instruction that \(M\) executes next.
+\item \(K_M\) wins the duel if and only if \(M\) halts. If \(M\) halts after executing \(T\) instructions, \(K_M\) plays at most \(173+10\,T\) moves.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\emph{First line.} From \(P=(8500,5,0)\) the sequence \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\) gives
+\[
+(8500,5,0)\ \to\ (10500,5,0)\ \to\ (500,10,0)\ \to\ (500,0,0)=\enc{0}{0}.
+\]
+Each \(\mv{C}\) is played with \(\LP\geq 2500\), and each \(\mv{R}\) with \(\SC\geq 2\).
+
+\emph{Instructions.} We prove (2) by induction on the number of executed instructions. \Cref{fig:flowchart} shows the cases. For \asm{inc}, \cref{lem:gadgets} states that the sequence of~\cref{tab:translation} can be played and leads to the required position. For \asm{dec a, l}, the test \asm{R? l} sends the controller to the line labelled \asm{l} if and only if \(\mv{R}\) is illegal, which by~\cref{lem:gadgets} happens if and only if \(a=0\). Otherwise the next line plays \(\mv{R}\) and reaches \(\enc{a-1}{b}\). The case \asm{dec b, l} is the same with \(\mv{E}\) and \(\mv{C}^2\,\mv{R}\). A \asm{jmp} changes neither the counters nor the position.
+
+\emph{Halting.} The line for \asm{halt} plays \({(\mv{G}^2\,\mv{C})}^{30}\,\mv{A}\) from a position \(\enc{a}{b}\). After each \(\mv{G}^2\) we have \(\LP\geq 2500\), so each \(\mv{C}\) can be played, and the 30 repetitions add 30 counters. The attack therefore deals at least \(2000+200\cdot 30=8000\) damage. No earlier move changes the LP of Player 2, so they fall from 8000 to 0 and Player 1 wins. If \(M\) does not halt, \(K_M\) never reaches such a line, never plays \(\mv{A}\), and does not win.
+
+\emph{Length.} The first line has 22 moves, each instruction other than \asm{halt} adds at most 10, and \asm{halt} adds 151.
+
+Player 2 has no response during the Main Phase by~\cref{lem:moves}, and none to the attack by (R6).
+\end{proof}
+
+\begin{corollary}
+\label{cor:undecidable}
+The set of controllers that win from \(P\) is \(\Sigma^0_1\)-complete. In particular it is undecidable.
+\end{corollary}
+\begin{proof}
+By~\cref{lem:moves}, the positions \((\LP,\SC,k)\) that a controller visits and the outcomes of its tests can be computed one after another, so a win is eventually detected and the set is in \(\Sigma^0_1\). It is \(\Sigma^0_1\)-hard by~\cref{thm:main} and~\cref{prop:minsky}, because \(M\mapsto K_M\) is computable.
+\end{proof}
+
+\begin{corollary}
+\label{cor:universal}
+There is a fixed controller \(K_U\) such that the set of all \(m\) for which \(K_U\) wins when it is started in the position \(\enc{m}{0}\) is \(\Sigma^0_1\)-complete. The positions \(\enc{m}{0}=(500,2m,0)\) differ from one another only in the number of Spell Counters on \card{Magical Marionette}, and each of them is reachable from \(P\) within the same Main Phase.
+\end{corollary}
+\begin{proof}
+Take \(U\) from~\cref{prop:minsky} and let \(K_U\) be the controller of~\cref{tab:translation} for \(U\) without its first line. The induction in the proof of~\cref{thm:main} starts from any position \(\enc{a}{b}\), so \(K_U\) wins from \(\enc{m}{0}\) if and only if \(U\) halts from \(a=m\), \(b=0\). The position \(\enc{m}{0}\) is reached from \(P\) by the first line of~\cref{tab:translation} followed by \(m\) times \(\mv{G}^4\,\mv{C}^2\).
+\end{proof}
+
+\section{Programs}
+\label{sec:programs}
+
+\subsection{A worked example: addition}
+\label{sec:example}
+
+The program on the left computes \(a+b\) in \(a\) for the input \(a=1\), \(b=2\), which its first three instructions load. The controller that~\cref{tab:translation} assigns to it is on the right. The last line is abbreviated; it consists of 150 moves followed by \(\mv{A}\).
+
+\begin{center}
+\begin{minipage}[t]{0.27\textwidth}
+\small
+\begin{verbatim}
+      inc a
+      inc b
+      inc b
+loop: dec b, done
+
+      inc a
+      jmp loop
+done: halt
+\end{verbatim}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.7\textwidth}
+\small
+\begin{verbatim}
+      G G E E X E E X E E X E E X E E X R R R R R
+      G G G G E E X E E X
+      G G G G
+      G G G G
+loop: E? done
+      E E X E E X R
+      G G G G E E X E E X
+      goto loop
+done: G G E E X  G G E E X  ...  G G E E X  A
+\end{verbatim}
+\end{minipage}
+\end{center}
+
+\Cref{tab:trace} follows the duel. The controller never learns the values of the counters. It only observes that \(\mv{E}\) is legal twice and then illegal. The final attack has \(2000+200\cdot 36=9200\) ATK\@.
+
+\begin{table}[t]
+\centering
+\caption{The run of the addition program from the position \(P=(8500,5,0)\). The last column counts card activations in this turn after the six that lead to \(P\).}
+\label{tab:trace}
+\small
+\begin{tabular}{@{}llccr@{}}
+\toprule
+Instruction & Moves played & \((\LP,\SC)\) afterwards & \((a,b)\) & Activations \\
+\midrule
+first line & \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\) & \((500,0)\) & \((0,0)\) & 22 \\
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((500,2)\) & \((1,0)\) & 32 \\
+\asm{inc b} & \(\mv{G}^4\) & \((4500,2)\) & \((1,1)\) & 36 \\
+\asm{inc b} & \(\mv{G}^4\) & \((8500,2)\) & \((1,2)\) & 40 \\
+\asm{dec b, done} & \(\mv{E}\) is legal; \(\mv{C}^2\,\mv{R}\) & \((4500,2)\) & \((1,1)\) & 47 \\
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((4500,4)\) & \((2,1)\) & 57 \\
+\asm{dec b, done} & \(\mv{E}\) is legal; \(\mv{C}^2\,\mv{R}\) & \((500,4)\) & \((2,0)\) & 64 \\
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((500,6)\) & \((3,0)\) & 74 \\
+\asm{dec b, done} & \(\mv{E}\) is illegal & \((500,6)\) & \((3,0)\) & 74 \\
+\asm{halt} & \({(\mv{G}^2\,\mv{C})}^{30}\), then \(\mv{A}\) & \((500,36)\) & & 224 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Translating in both directions}
+\label{sec:translation}
+
+\Cref{tab:translation} is a translation from two-counter assembly to ygo-lang. It is injective, and its inverse is computed line by line: each sequence of moves in the table identifies its instruction, and a test must be followed by the line that decrements its counter. A controller outside the image of the translation has no assembly counterpart. An example is one that plays \(\mv{R}\) without testing it first.
+
+The implementation provides both directions as the methods \asm{to\_moves} and \asm{to\_assembly} of a class \asm{Translator}. Translating a program to ygo-lang and back returns the program. The direction from ygo-lang to assembly also serves as a check that a list of card moves is a well-formed program.
+
+\subsection{More registers}
+\label{sec:registers}
+
+Two counters are inconvenient to program. Following Minsky~\cite{minsky1961}, a program with registers \(r_1,\dots,r_n\) is run on two counters by keeping
+\[
+a \;=\; p_1^{\,r_1}\,p_2^{\,r_2}\cdots p_n^{\,r_n}, \qquad b=0
+\]
+between instructions, where \(p_i\) is the \(i\)-th prime. A \emph{register program} uses the instructions of~\cref{def:program} on named registers and starts with a line \asm{registers} that lists them in the order of their primes. Its instructions are translated as follows, where \asm{N} stands for the label of the next instruction.
+\begin{itemize}
+\item \asm{inc r} multiplies \(a\) by the prime \(p\) of \asm{r}. The value of \(a\) is moved to \(b\) one unit at a time, and then back with \(p\) units of \(a\) for each unit of \(b\).
+\item \asm{dec r, l} divides \(a\) by \(p\). Units of \(a\) are removed in groups of \(p\), and \(b\) counts the groups. If \(a\) runs out at the end of a group, \(p\) divides \(a\) and the quotient is moved from \(b\) to \(a\). If it runs out inside a group, the register is zero: \(a\) is rebuilt from \(b\) and the remainder, and the program continues at \asm{l}.
+\item \asm{jmp} and \asm{halt} are unchanged.
+\end{itemize}
+For \(p=2\) the two translations are the following. For larger \(p\) the number of consecutive \asm{inc a} instructions and of \asm{dec a} instructions per group grows accordingly.
+
+\begin{center}
+\begin{minipage}[t]{0.46\textwidth}
+\small
+\begin{verbatim}
+; inc r               a := 2a
+X:       dec a, X.back
+X.move:  inc b
+         dec a, X.back
+         jmp X.move
+X.back:  dec b, N
+         inc a
+         inc a
+         jmp X.back
+\end{verbatim}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.5\textwidth}
+\small
+\begin{verbatim}
+; dec r, l            a := a/2, or go to l
+X:        dec a, X.exact
+X.group:  dec a, X.rest1
+          inc b
+          dec a, X.exact
+          jmp X.group
+X.exact:  dec b, N    ; even: a := b
+          inc a
+          jmp X.exact
+X.rest1:  inc a       ; odd: a := 2b + 1
+X.undo:   dec b, l
+          inc a
+          inc a
+          jmp X.undo
+\end{verbatim}
+\end{minipage}
+\end{center}
+
+\begin{lemma}
+\label{lem:lowering}
+Let \(a=v\geq 1\) and \(b=0\), and let \(p\) be the prime of the register \asm{r}. The translation of \asm{inc r} reaches \asm{N} with \(a=pv\) and \(b=0\). The translation of \asm{dec r, l} reaches \asm{N} with \(a=v/p\) and \(b=0\) if \(p\) divides \(v\), and it reaches \asm{l} with \(a=v\) and \(b=0\) otherwise.
+\end{lemma}
+\begin{proof}
+For \asm{inc r}, the first loop keeps \(a+b=v\) and ends with \(a=0\), and the second loop keeps \(a+p\,b=pv\) and ends with \(b=0\). For \asm{dec r, l}, write \(v=qp+s\) with \(0\leq s<p\). The first loop keeps \(a+p\,b+c=v\), where \(c<p\) is the number of units removed from the current group. It ends when \(a=0\). If \(c=0\) at that point, then \(b=q\) and \(s=0\), and the loop at \asm{X.exact} moves \(q\) to \(a\). Otherwise \(c=s>0\) and \(b=q\). The instructions at the labels \asm{X.rest} add \(s\) to \(a\), and the loop at \asm{X.undo} adds \(p\,q\).
+\end{proof}
+
+By~\cref{lem:lowering} and~\cref{thm:main}, every register program runs as a controller. With the numbers of moves in~\cref{tab:translation}, \asm{inc r} costs \((12+10p)\,v\) card moves and a successful \asm{dec r, l} costs \((1+21/p)\,v\), where \(v\) is the current value of \(a\). This value is exponential in the contents of the registers, as the remark after~\cref{prop:minsky} predicts.
+
+In terms of a language such as C, \asm{inc r} is \texttt{r++}, the instruction \asm{dec r, l} is \texttt{if (r == 0) goto l; r--;}, and a loop \texttt{while (r > 0) \{ r--; ... \}} is a \asm{dec} at the top of the loop body and a \asm{jmp} at its end. Assembly is the more direct counterpart of ygo-lang, because both are lists of lines with jumps.
+
+\subsection{Fibonacci numbers}
+\label{sec:fibonacci}
+
+\Cref{fig:fibonacci} shows a register program that computes the Fibonacci number \(F(n)\), with \(F(0)=0\) and \(F(1)=1\). Its registers \asm{x}, \asm{y}, \asm{t} and \asm{n} have the primes 2, 3, 5 and 7. The input is loaded by \(n\) instructions \asm{inc n} at the start. For \(n=3\) the translation to two counters has 171 instructions, and the controller has 225 lines.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.5\textwidth}
+\small
+\begin{verbatim}
+registers x y t n
+        inc y
+loop:   dec n, done
+move:   dec x, add
+        inc t
+        jmp move
+add:    dec y, back
+        inc x
+        inc t
+        jmp add
+back:   dec t, loop
+        inc y
+        jmp back
+done:   halt
+\end{verbatim}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.46\textwidth}
+\small
+\begin{verbatim}
+
+y = 1;
+while (n > 0) {
+    n--;
+    while (x > 0) {
+        x--; t++;
+    }
+    while (y > 0) {
+        y--; x++; t++;
+    }
+    while (t > 0) {
+        t--; y++;
+    }
+}
+return x;
+\end{verbatim}
+\end{minipage}
+\caption{A register program for the Fibonacci numbers and the same program in C notation. Before each pass through \asm{loop}, \(x=F(i)\) and \(y=F(i+1)\) for the number \(i\) of completed passes.}
+\label{fig:fibonacci}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{The Fibonacci program as a duel. The last column counts all card activations of the turn, including the six that lead to \(P\). The values for \(n\leq 2\) were confirmed on the engine.}
+\label{tab:fibonacci}
+\small
+\begin{tabular}{@{}ccrrr@{}}
+\toprule
+\(n\) & \(F(n)\) & Final \(a=2^{F(n)}3^{F(n+1)}\) & Largest \(a\) during the run & Card activations \\
+\midrule
+0 & 0 & 3 & 3 & 263 \\
+1 & 1 & 6 & 21 & 1,294 \\
+2 & 1 & 18 & 147 & 11,446 \\
+3 & 2 & 108 & 1,029 & 114,866 \\
+4 & 3 & 1,944 & 25,000 & 2,650,235 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:fibonacci} gives the cost. The numbers follow from~\cref{tab:translation} by executing the two-counter program. The growth is the price of two counters and not of the card game: the duel adds a factor of at most 10 to the number of steps of the two-counter program.
+
+\section{Execution on a duel engine}
+\label{sec:engine}
+
+The proof depends on reading card texts correctly. As an independent check, the implementation plays controllers on ygopro-core~\cite{ygoprocore}, the engine of the EDOPro simulator, with the card scripts and the card database of Project Ignis~\cite{cardscripts,babelcdb}. The engine is built from source and called from Python. Neither the engine nor the scripts are modified.
+
+\topic{What is executed.}
+A duel is created with the decks of~\cref{app:opening} and 8000 LP for each player. The opening of~\cref{app:opening} is played move by move up to \(P\). The controller is then interpreted as in~\cref{def:controller}. Each move is sent to the engine as the corresponding activation, and it is an error if the engine does not offer that activation. The two tests ask the engine whether it currently offers the activation of \card{Monster Eye} or of the effect of \card{Magical Marionette} that removes counters. The interpreter reads nothing else from the duel. For the output only, the program also reads \(\LP\) and \(\SC\) from the engine and prints the counters that they encode.
+
+\topic{Runs.}
+\Cref{tab:runs} lists the runs. In each of them the engine declared Player 1 the winner in turn 17 and never offered Player 2 a choice during that turn. The positions of~\cref{tab:trace}, its numbers of activations and those of the first three rows of~\cref{tab:fibonacci} were reproduced exactly. With the option \asm{--cards} the program prints every card as it is played.
+
+\begin{table}[t]
+\centering
+\caption{Programs run on the engine. Card activations include the six that lead to \(P\).}
+\label{tab:runs}
+\small
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Program & Kind & Input & Result & Card activations \\
+\midrule
+addition & two counters & \(a=1\), \(b=2\) & \(a=3\) & 230 \\
+Collatz iteration & two counters & \(a=1\) & halts & 189 \\
+ & & \(a=2\) & halts & 244 \\
+ & & \(a=3\) & halts & 1,124 \\
+ & & \(a=6\) & halts & 1,245 \\
+Fibonacci & four registers & \(n=1\) & \(x=1\) & 1,294 \\
+ & & \(n=2\) & \(x=1\) & 11,446 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\topic{Scope.}
+These runs are finite checks of the card interactions and of the translations. They are no substitute for the proof. The engine stores Spell Counters in 16 bits and LP in 32 bits. It also becomes slower as a turn becomes longer: on a laptop it executed the first 4,000 card activations of a turn at 172 per second and the next 4,000 at 63 per second. For this reason \cref{tab:runs} stops at \(n=2\), and the last two rows of \cref{tab:fibonacci} are computed and not played. The engine and its scripts are maintained by a community and are not published by Konami. In one respect the engine differs from the rules without affecting the result: it does not stop LP at 0, so after the final attack of the addition program it reports \(-1200\) LP for Player 2.
+
+\section{Limits and open problems}
+\label{sec:limits}
+
+\topic{Voluntary moves.}
+In the construction Player 1 is free to stop at any time, and Player 1 can also win from \(P\) at once, for example by the line for \asm{halt} alone. The result therefore says nothing about who wins under optimal play. A forced version would be stronger, and three observations constrain what it could look like.
+
+First, voluntary moves cannot be forced. In their own Main Phase a player may decline to activate anything. All moves of the construction are activations that the player chooses to make, so a forced machine has to run on mandatory effects and on the structure of the turn.
+
+Second, a program cannot simply be written in cards. Decks, zones and the pool of cards are finite, so a pair of decks admits finitely many arrangements of cards. Everything else in a position is a list of integers, such as LP, ATK and counters. A forced construction for all machines must therefore either use one universal machine or store the program in integers.
+
+Third, forced loops meet a tournament rule. When mandatory effects form an infinite loop, the official tournament policy~\cite{konamipolicy} asks the players to determine whether the loop will cause a victory condition, and otherwise has a judge send the card that is the primary cause of the loop to the Graveyard. A forced machine within a single turn would make that question undecidable in general, and the rule would interrupt the runs that do not halt.
+
+\topic{Tournament play.}
+The same policy requires a player who repeats a voluntary loop to state how many times the loop will be repeated. A controller is not a loop in that sense, since its moves depend on tests, but a tournament judge would not allow a run that does not end. Our result concerns the rules of the game under the idealisations of~\cref{sec:primer}, as do~\cite{churchill2021,nicolosi2026,niu2026hard}.
+
+\topic{Open problems.}
+\begin{enumerate}
+\item Is there a position of Yu-Gi-Oh!\ in which mandatory effects alone carry out a universal computation, within one turn or over many turns?
+\item Is it decidable whether the turn player can win during the current turn from a given position? In \(P\) the answer is trivially positive, so the construction gives no lower bound.
+\item Does a position with fewer than ten different cards have the property of~\cref{thm:main}?
+\end{enumerate}
+
+\section*{Use of generative AI}
+
+The author used Claude Opus 5.6 through Claude Code to validate card interactions and the construction of \cref{sec:position,sec:moves,sec:simulation} and to write the software of \cref{sec:programs,sec:engine}. The author directed the work, checked the proofs, the card texts and every reference against its source, ran the software, and takes full responsibility for the content. The claims can be checked without trusting the tools: the arithmetic of \cref{sec:simulation} can be verified by hand, and the card interactions can be replayed on the engine with the commands of \cref{app:reproduce}.

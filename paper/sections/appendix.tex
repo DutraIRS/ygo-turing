@@ -1,0 +1,105 @@
+\section{Decks and opening}
+\label{app:opening}
+
+\topic{Deck of Player 1.}
+\card{Flint Lock} \(\times 2\), \card{Magical Stone Excavation} \(\times 2\), \card{Polymerization} \(\times 2\), and one copy each of \card{Magical Marionette}, \card{Monster Eye}, \card{Magical Broker}, \card{Morale Boost}, \card{Flint}, \card{Red Medicine} and \card{Gemini Elf}. The remaining 27 cards are never drawn: three copies each of the Normal Monsters \card{The 13th Grave}, \card{Prevent Rat}, \card{Temple of Skulls}, \card{Kojikocy}, \card{Nekogal \#1}, \card{Uraby}, \card{Key Mace}, \card{Hyosube} and \card{Overdrive}.
+
+\topic{Deck of Player 2.}
+Forty Normal Monsters: the same 27 cards, three copies each of \card{Sealmaster Meisei}, \card{Water Omotics}, \card{Flame Viper} and \card{Fiend Reflection \#2}, and one \card{Grappler}.
+
+According to the YGOPRODeck card database~\cite{ygoprodeck} on 31 December 2026, every card of both decks is legal in the TCG and is neither Forbidden, Limited nor Semi-Limited.
+
+\topic{Opening.}
+\Cref{tab:opening} lists the draws and actions of Player 1. On the even turns Player 2 draws a card, takes no action, and discards down to six cards.
+
+\begin{table}[h]
+\centering
+\caption{The opening of Player 1. The first row contains the opening hand.}
+\label{tab:opening}
+\small
+\begin{tabular}{@{}rp{5.4cm}p{6.4cm}@{}}
+\toprule
+Turn & Cards drawn & Action \\
+\midrule
+1 & \card{Gemini Elf}, \card{Magical Marionette}, \card{Flint Lock} \(\times 2\), \card{Monster Eye} & Normal Summon \card{Gemini Elf} \\
+3 & \card{Magical Broker} & Tribute \card{Gemini Elf} to Normal Summon \card{Magical Marionette} \\
+5 & \card{Morale Boost} & Normal Summon \card{Flint Lock} \\
+7 & \card{Red Medicine} & Normal Summon the second \card{Flint Lock} \\
+9 & \card{Flint} & Normal Summon \card{Monster Eye} \\
+11 & \card{Magical Stone Excavation} & Normal Summon \card{Magical Broker} \\
+13 & \card{Magical Stone Excavation} & none \\
+15 & \card{Polymerization} & none \\
+17 & \card{Polymerization} & the six activations below \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All monsters are summoned in Attack Position. Player 1 holds four cards at the end of turns 1 to 11, five after turn 13 and six after turn 15. On turn 17 Player 1 has seven cards in hand and plays the following.
+\begin{enumerate}
+\item Activate \card{Morale Boost}. Now \(\LP=8000\) and \(\SC=1\).
+\item Activate \card{Red Medicine}, which gives 500 LP\@. Now \(\LP=8500\) and \(\SC=2\).
+\item Activate \card{Flint} and equip it to a \card{Flint Lock}. \card{Morale Boost} gives 1000 LP\@. Now \(\LP=9500\) and \(\SC=3\).
+\item Activate \card{Magical Stone Excavation}, discard both copies of \card{Polymerization} and recover one of them. Now \(\SC=4\).
+\item Use \card{Monster Eye} to recover the other \card{Polymerization}. Now \(\LP=8500\).
+\item Activate the second \card{Magical Stone Excavation}, discard both copies of \card{Polymerization} and recover the first \card{Excavation}. Now \(\SC=5\).
+\end{enumerate}
+The result is the position \(P\) of~\cref{fig:board}.
+
+\section{Card texts}
+\label{app:texts}
+
+The following texts are quoted from the card database~\cite{babelcdb} at the commit listed in~\cref{app:reproduce}.
+\begin{description}
+\item[Flint Lock] (Effect Monster, Level 4, ATK 1500) ``Once per turn: You can target 1 `Flint' in the Spell \& Trap Zone; equip it to this card. During your Main Phase: You can target 1 `Flint' equipped to this card, and 1 face-up monster on the field, except this card; equip that `Flint' to that targeted monster. This card can only be equipped with 1 `Flint'. While equipped with `Flint', this card is unaffected by the effect of `Flint', and cannot be destroyed by battle.'' Move \(\mv{G}\) uses the second effect.
+\item[Flint] (Equip Spell) ``The equipped monster loses 300 ATK and cannot change its battle position or declare an attack. If this card is destroyed because the equipped monster is destroyed: Target 1 monster on the field; equip this card to that monster.''
+\item[Morale Boost] (Continuous Spell) ``Each time a player equips an Equip Spell Card, increase the Life Points of the controller of that Equip Spell Card by 1000 points. Each time an Equip Spell Card is removed from the field, the controller of that Equip Spell Card takes 1000 points of damage.''
+\item[Monster Eye] (Effect Monster, Level 1, ATK 250) ``You can pay 1000 Life Points; add 1 `Polymerization' from your Graveyard to your hand.''
+\item[Magical Stone Excavation] (Normal Spell) ``Discard 2 cards, then target 1 Spell in your GY; add it to your hand.''
+\item[Magical Marionette] (Effect Monster, Level 5, ATK 2000) ``Each time a Spell Card is activated, place 1 Spell Counter on this card when that Spell Card resolves. Gains 200 ATK for each Spell Counter on it. You can remove 2 Spell Counters from this card, then target 1 monster on the field; destroy it.''
+\item[Magical Broker] (Effect Monster, Level 3, ATK 1500) ``While you control a Continuous Spell/Trap, this card cannot be destroyed by battle or card effects.'' The card has a second effect that can be used only during the opponent's turn.
+\item[Red Medicine] (Normal Spell) ``Increase your Life Points by 500 points.''
+\item[Polymerization] (Normal Spell) ``Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Material.'' This effect is never activated.
+\item[Gemini Elf] (Normal Monster, Level 4, ATK 1900) No effect.
+\end{description}
+
+\section{Reproducing the runs}
+\label{app:reproduce}
+
+The source code is at \url{\repository}. It needs Python 3.10 or later and a C++17 compiler, and it has no other dependencies. The following commands build the engine, download the card data and run the programs of~\cref{tab:runs}.
+
+{\small
+\begin{verbatim}
+python src/build_engine.py
+python src/fetch_data.py
+python src/main.py programs/add.asm a=1 b=2
+python src/main.py programs/add.asm a=1 b=2 --cards
+python src/main.py programs/add.asm a=1 b=2 --moves
+python src/main.py programs/collatz.asm a=6 --watch halt
+python src/main.py programs/fibonacci.asm n=2 --watch loop --watch done
+\end{verbatim}
+}
+
+The third command prints the following. The option \asm{--cards} adds one line for each card played, and \asm{--moves} prints the controller in ygo-lang and stops.
+
+{\small
+\begin{verbatim}
+loop: a = 1, b = 2 (2 Spell Counters, 8500 LP)
+loop: a = 2, b = 1 (4 Spell Counters, 4500 LP)
+loop: a = 3, b = 0 (6 Spell Counters, 500 LP)
+done: a = 3, b = 0 (6 Spell Counters, 500 LP)
+halted: Magical Marionette attacks for 9200, player 1 wins the duel
+        after 230 card activations
+player 2 was offered 0 choices during the turn
+\end{verbatim}
+}
+
+The engine, the Lua interpreter it is built with, the card scripts and the card database are taken from the following GitHub repositories at the following commits.
+
+{\small
+\begin{verbatim}
+edo9300/ygopro-core       e7f3e9b461c09c1aca63a291883bb33ac21d6f58
+lua/lua                   6e22fedb74cf0c9b6656e9fce8b7331db847c605
+ProjectIgnis/CardScripts  8767d36053cf3efcc2d2cbd172772921d84c2ffc
+ProjectIgnis/BabelCDB     f0b61e6aa89e7967e6526dcaf9ac607a0f92f157
+\end{verbatim}
+}

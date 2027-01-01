@@ -1,0 +1,44 @@
+% packages and macros shared by both versions of the paper
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{iftex}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit,positioning,shapes.geometric}
+
+\newcommand{\card}[1]{\textsl{#1}}
+\newcommand{\mv}[1]{\mathsf{#1}}
+\newcommand{\LP}{L}
+\newcommand{\SC}{S}
+\newcommand{\enc}[2]{\langle #1,#2\rangle}
+\newcommand{\asm}[1]{\texttt{#1}}
+\newcommand{\repository}{https://github.com/DutraIRS/ygo-turing}
+
+% one reference has an author name in Japanese script
+\makeatletter
+\ifPDFTeX
+  \usepackage{CJKutf8}
+  \DeclareRobustCommand{\cjk}[1]{\begin{CJK}{UTF8}{ipxm}#1\end{CJK}}
+\else
+  \DeclareRobustCommand{\cjk}[1]{{\font\cjkfont="[ipaexm.ttf]" at \f@size pt \cjkfont #1}}
+\fi
+\makeatother
+
+% card images belong to Konami; \cardartfalse draws empty frames instead
+\newif\ifcardart
+\cardarttrue
+\newlength{\cardwidth}
+\setlength{\cardwidth}{1.45cm}
+\newcommand{\cardface}[1]{%
+  \ifcardart
+    \IfFileExists{art/#1.jpg}{\includegraphics[width=\cardwidth]{art/#1.jpg}}{\cardframe}%
+  \else
+    \cardframe
+  \fi}
+\newcommand{\cardframe}{\tikz\draw[rounded corners=1.5pt] (0,0) rectangle (\cardwidth,1.458\cardwidth);}
+
+% a card of the board figure: node name, x, y, passcode, caption
+\newcommand{\boardcard}[5]{%
+  \node[card] (#1) at (#2,#3) {\cardface{#4}};
+  \node[tag, below=1pt of #1] {#5};}

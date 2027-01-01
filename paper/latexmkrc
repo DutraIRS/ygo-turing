@@ -1,0 +1,2 @@
+# the style files are in styles/
+ensure_path('TEXINPUTS', './styles//');
