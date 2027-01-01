@@ -9,6 +9,7 @@ The moves are voluntary, so the result says nothing about optimal play.
 | Path | What it is |
 | --- | --- |
 | [paper/neurips.pdf](paper/neurips.pdf), [paper/lipics.pdf](paper/lipics.pdf) | the paper in two layouts, with the proof |
+| [paper/explainer.pdf](paper/explainer.pdf) | the same proof for readers who know neither the game nor computability theory |
 | [paper/](paper/) | LaTeX sources; both layouts share [paper/sections/](paper/sections/) |
 | [programs/](programs/) | example programs in assembly: addition, Collatz, Fibonacci |
 | [src/translator.py](src/translator.py) | `Translator`: assembly to card moves and back, and registers to two counters |
@@ -94,6 +95,11 @@ counters = translator.lower(register_code)   # registers to two-counter assembly
 cd paper
 latexmk -xelatex neurips.tex
 latexmk -xelatex lipics.tex
+latexmk -xelatex explainer.tex
 ```
 
 `pdflatex` works as well. The card images in the first figure belong to Konami and are not stored here. `python src/fetch_art.py` downloads them to `paper/art/`. Without them the figure shows empty frames, as it does with `\cardartfalse` in [paper/sections/macros.tex](paper/sections/macros.tex).
+
+## Licence
+
+The code and the text are released into the public domain under the [Unlicense](LICENSE). This does not cover the files in [paper/styles/](paper/styles/), which belong to their authors (the LIPIcs class is under the LaTeX Project Public License), nor the card images.
