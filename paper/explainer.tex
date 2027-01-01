@@ -1,0 +1,359 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.7cm]{geometry}
+\usepackage{amsthm}
+\usepackage{microtype}
+\input{sections/macros}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{fact}{Fact}
+\crefname{fact}{Fact}{Facts}
+
+\title{How a Single Turn of Yu-Gi-Oh!\ Can Run Any Computer Program}
+\author{Iago Dutra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This text explains, step by step, the proof in the paper \emph{A Universal Machine Within a Single Turn of Yu-Gi-Oh!} It assumes no knowledge of the game and none of the theory of computation. No step of the argument is left out. The only result used without proof is a theorem of Minsky from 1961, stated in \cref{sec:computers}.
+
+\section{The claim}
+
+There is a situation in a game of Yu-Gi-Oh!, reached by ordinary legal play, in which the player whose turn it is can carry out any computation before the turn ends.
+
+The player does not do the computing. They follow a fixed sheet of instructions, each of which is either ``play these cards'' or ``if this card cannot be played right now, continue at another line''. The numbers of the computation are kept by the game, one as Life Points and one as counters on a card. The rules of the game decide every branch. If the computation stops, the player wins the duel in that same turn. If it never stops, the turn never ends.
+
+Three things need explaining: what ``any computation'' means (\cref{sec:computers}), how the game works (\cref{sec:game}), and how ten particular cards do the job (\cref{sec:cards,sec:position,sec:moves,sec:numbers,sec:arithmetic,sec:sheet}). \Cref{sec:example} follows one small computation card by card. \Cref{sec:consequences,sec:limits} say what the result implies and what it does not.
+
+\section{What counts as a computer}
+\label{sec:computers}
+
+\subsection{Counter machines}
+
+A \emph{two-counter machine} is about the simplest computer there is. It has two counters, \(a\) and \(b\). Each holds a whole number \(0,1,2,\dots\) with no upper limit. It also has a \emph{program}, which is a list of instructions of four kinds.
+\begin{itemize}
+\item \asm{inc a}: add 1 to \(a\). The same exists for \(b\).
+\item \asm{dec a, l}: if \(a\) is zero, continue at the instruction named \asm{l}. Otherwise subtract 1 from \(a\). The same exists for \(b\).
+\item \asm{jmp l}: continue at the instruction named \asm{l}.
+\item \asm{halt}: stop.
+\end{itemize}
+The machine starts at the first instruction and goes down the list, except where an instruction sends it elsewhere. Here is a program that adds \(b\) to \(a\).
+
+\begin{verbatim}
+loop: dec b, done
+      inc a
+      jmp loop
+done: halt
+\end{verbatim}
+
+\noindent
+With \(a=1\) and \(b=2\) it runs as follows. \(b\) is not zero, so \(b\) becomes 1 and \(a\) becomes 2. Back at \asm{loop}, \(b\) is not zero, so \(b\) becomes 0 and \(a\) becomes 3. Back at \asm{loop}, \(b\) is zero, so the machine goes to \asm{done} and stops with \(a=3\).
+
+The machine is very restricted. It cannot read a counter. The only way in which the value of a counter influences what happens is the check for zero inside \asm{dec}.
+
+\subsection{Two counters are enough}
+
+\begin{fact}[Minsky, 1961~\cite{minsky1961}]
+\label{fact:minsky}
+Every computation that any computer can carry out can be carried out by a two-counter machine, if its input and output are suitably written as numbers.
+\end{fact}
+
+The idea is as follows. A machine with more counters, say \(x\), \(y\) and \(z\), is easy to program. Its three numbers can be packed into the single number \(2^x\,3^y\,5^z\). Adding 1 to \(x\) then means multiplying that number by 2. Subtracting 1 from \(x\) means dividing it by 2. And \(x\) is zero exactly when the number is odd. A two-counter machine can multiply its first counter by a fixed number, divide it by a fixed number and test divisibility, using its second counter as scratch paper. The numbers involved become enormous, but the fact is about what is possible and not about speed.
+
+\subsection{The halting problem}
+
+Turing proved in 1936 that no procedure can take an arbitrary program as input and always answer correctly whether that program eventually stops. This is the \emph{halting problem}. By \cref{fact:minsky} it remains unsolvable when the programs are two-counter programs.
+
+\subsection{What a game has to provide}
+
+To show that a game can run any program, it is therefore enough to show that it can run any two-counter program. The game has to provide four things:
+\begin{enumerate}
+\item two quantities that can grow without limit;
+\item a way to add 1 to each of them and to subtract 1 from each of them;
+\item a way in which the game, and not the player, notices that a quantity is zero;
+\item a visible sign that the program has stopped. Here it is winning the duel.
+\end{enumerate}
+
+\section{The game}
+\label{sec:game}
+
+This section contains everything about Yu-Gi-Oh!\ that the argument needs. It follows the official rulebook~\cite{rulebook}.
+
+A duel is played by two players. Each has a deck of 40 to 60 cards with at most three copies of any card, and starts with 8000 \emph{Life Points} (LP) and five cards in hand. A player whose LP reach 0 loses.
+
+There are \emph{Monster Cards} and \emph{Spell Cards}. A monster has an attack value (ATK) and a Level. A \emph{Normal Monster} does nothing special. An \emph{Effect Monster} has a text that says what it can do. Spell Cards are of three kinds here. A \emph{Normal Spell} is played from the hand, does its job once and goes to the \emph{Graveyard}, which is the player's face-up discard pile. A \emph{Continuous Spell} stays on the table and keeps working. An \emph{Equip Spell} stays on the table attached to one monster. Each player has room for five monsters and five Spell Cards on the table.
+
+The players take turns. In a turn the player first draws a card. Then, in the \emph{Main Phase}, they may put one monster from the hand on the table, which is called a Normal Summon and is allowed once per turn. A monster of Level 5 or 6 needs a \emph{Tribute}: another monster of the player is sent to the Graveyard for it. In the Main Phase the player may also play Spell Cards from the hand and use the effects of the cards they have on the table. Then comes the \emph{Battle Phase}, in which each monster may attack once. If the opponent has no monsters, the attack is \emph{direct}, and the opponent loses as many LP as the attacking monster has ATK. At the end of the turn a player with more than six cards in hand discards down to six.
+
+Many effects are written as ``cost; effect''. To use such an effect the player first pays the cost and picks every \emph{target} that the text asks for. The opponent may then answer with a card of their own. If they do not, the effect happens. Some effects put \emph{counters} on a card. These are markers whose number the game keeps track of.
+
+The proof uses exactly seven facts about the rules.
+\begin{itemize}
+\item[(R1)] An effect can be used only if its cost can be paid and every target it asks for exists.
+\item[(R2)] In a Main Phase a player may use effects and play Spell Cards as often as they like, as long as they can pay the costs. A card that may be used only once per turn says so in its text.
+\item[(R3)] A Normal Spell needs a free place on the table while it is being played, and goes to the Graveyard afterwards.
+\item[(R4)] A monster that ``cannot be destroyed by card effects'' may still be picked as the target of an effect that would destroy it. The effect then happens and destroys nothing.
+\item[(R5)] When an effect moves an Equip Spell from one monster to another, this counts as equipping it, and the card does not leave the table.
+\item[(R6)] A player who has nothing on the table and only Normal Monsters in hand and Graveyard cannot answer anything.
+\item[(R7)] A direct attack by a monster with ATK \(x\) costs the opponent \(x\) LP.
+\end{itemize}
+The rulebook states (R1), (R2), (R3) and (R7). It is silent on (R4) and (R5), which are matters of how particular cards interact. Both are how the game is played, both are how the duel engine used in the paper behaves, and (R5) is the basis of a combination known to players as the Flint Lock loop.
+
+We also make the usual idealisations. LP and counters may be arbitrarily large, and a turn may contain any finite number of actions.
+
+\section{The ten cards}
+\label{sec:cards}
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.4cm}p{7.8cm}@{}}
+\toprule
+Card & Kind & What the construction uses \\
+\midrule
+\card{Magical Marionette} & Effect Monster, ATK 2000 & Gets one \emph{Spell Counter} each time a Spell Card is played. Gains 200 ATK for each counter. Can remove two of its counters to destroy a monster it targets. \\\addlinespace[3pt]
+\card{Flint Lock} (two copies) & Effect Monster & Can hand a \card{Flint} that is attached to it to another monster, with no limit per turn. \\\addlinespace[3pt]
+\card{Flint} & Equip Spell & An Equip Spell that can be moved. The monster that carries it cannot attack. \\\addlinespace[3pt]
+\card{Morale Boost} & Continuous Spell & Each time an Equip Spell is equipped, its owner gains 1000 LP. \\\addlinespace[3pt]
+\card{Monster Eye} & Effect Monster & Pay 1000 LP to take a \card{Polymerization} from the Graveyard back to the hand. \\\addlinespace[3pt]
+\card{Polymerization} (two copies) & Normal Spell & Never played. It is only discarded and taken back. \\\addlinespace[3pt]
+\card{Magical Stone Excavation} (two copies) & Normal Spell & Discard two cards from the hand to take a Spell Card from the Graveyard back to the hand. \\\addlinespace[3pt]
+\card{Magical Broker} & Effect Monster & Cannot be destroyed by card effects while its owner has a Continuous Spell on the table. \\\addlinespace[3pt]
+\card{Red Medicine} & Normal Spell & Gives 500 LP. Played once before the computation starts. \\\addlinespace[3pt]
+\card{Gemini Elf} & Normal Monster & Used once as a Tribute. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+None of these cards is restricted in tournament play. The paper quotes their full texts.
+
+\section{The starting position}
+\label{sec:position}
+
+\input{sections/figure_board}
+
+\Cref{fig:board} shows the position \(P\) from which the computation starts. It is reached as follows. Player 1 goes first. On turns 1, 3, 5, 7, 9 and 11 they summon one monster per turn: \card{Gemini Elf}, then \card{Magical Marionette} with \card{Gemini Elf} as its Tribute, then the two \card{Flint Lock}, \card{Monster Eye} and \card{Magical Broker}. Meanwhile they draw the seven Spell Cards. On turn 17 they play six cards: \card{Morale Boost}, \card{Red Medicine}, \card{Flint}, \card{Magical Stone Excavation}, the effect of \card{Monster Eye}, and the second \card{Magical Stone Excavation}. Player 2, whose deck consists of 40 Normal Monsters, only draws and discards. The paper lists every draw and every action.
+
+Two numbers of this position matter from now on. Player 1 has \(\LP=8500\) LP, and \card{Magical Marionette} has \(\SC=5\) Spell Counters.
+
+\section{Four moves}
+\label{sec:moves}
+
+From \(P\) on, Player 1 uses only four actions. During all of them three numbers change and nothing else does: the LP of Player 1, written \(\LP\); the number of Spell Counters on \card{Magical Marionette}, written \(\SC\); and the number \(k\) of copies of \card{Polymerization} in the hand, which is 0, 1 or 2. We write the position as \((\LP,\SC,k)\). So \(P=(8500,5,0)\).
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}clll@{}}
+\toprule
+Move & What Player 1 does & New position & Allowed exactly when \\
+\midrule
+\(\mv{G}\) & \card{Flint} passes to the other \card{Flint Lock} & \((\LP+1000,\ \SC,\ k)\) & always \\
+\(\mv{E}\) & \card{Monster Eye} takes back a \card{Polymerization} & \((\LP-1000,\ \SC,\ k+1)\) & \(\LP\geq 1000\) and \(k\leq 1\) \\
+\(\mv{X}\) & \card{Excavation} takes back the other \card{Excavation} & \((\LP,\ \SC+1,\ 0)\) & \(k=2\) \\
+\(\mv{R}\) & \card{Magical Marionette} targets \card{Magical Broker} & \((\LP,\ \SC-2,\ k)\) & \(\SC\geq 2\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+The last column is the heart of the proof, so we go through it move by move. By (R2) every move can be repeated as long as its condition holds, because none of the effects involved says ``once per turn''.
+
+\paragraph{Move \(\mv{G}\): gain 1000 LP.}
+One \card{Flint Lock} carries \card{Flint} and hands it to the other one. There is no cost, and the other \card{Flint Lock} is always there, so by (R1) the move is always allowed. By (R5) this counts as equipping an Equip Spell, so \card{Morale Boost} gives 1000 LP. No Spell Card is played, so \(\SC\) stays the same. Afterwards the other \card{Flint Lock} carries \card{Flint}, and the move can be made again in the opposite direction.
+
+\paragraph{Move \(\mv{E}\): pay 1000 LP.}
+\card{Monster Eye} costs 1000 LP, so by (R1) the move needs \(\LP\geq 1000\). It also needs a \card{Polymerization} in the Graveyard. There are two copies in total, so one is in the Graveyard exactly when \(k\leq 1\).
+
+\paragraph{Move \(\mv{X}\): gain one counter.}
+Player 1 plays the \card{Magical Stone Excavation} from the hand. Its cost is to discard two other cards. The rest of the hand consists of the \(k\) copies of \card{Polymerization}, so by (R1) this is possible exactly when \(k=2\). The card taken back is the other \card{Magical Stone Excavation}, which lies in the Graveyard. By (R3) the copy that was played goes to the Graveyard afterwards. So the two copies have changed places, the hand again holds one \card{Magical Stone Excavation} and no \card{Polymerization}, and the move can be repeated. A Spell Card was played, so \card{Magical Marionette} gets one counter.
+
+\paragraph{Move \(\mv{R}\): remove two counters.}
+\card{Magical Marionette} removes two of its counters as a cost, so by (R1) the move needs \(\SC\geq 2\). Its target is \card{Magical Broker}, which by (R4) is allowed. \card{Morale Boost} is a Continuous Spell on the table, so \card{Magical Broker} is not destroyed. The only thing that happens is that two counters are gone.
+
+\paragraph{The opponent.}
+Player 2 has nothing on the table and only Normal Monsters elsewhere. By (R6) they can answer none of this.
+
+\paragraph{A useful combination.}
+Write \(\mv{C}\) for \(\mv{E}\), \(\mv{E}\), \(\mv{X}\) played in this order. The two \(\mv{E}\) bring both copies of \card{Polymerization} to the hand for 2000 LP, and \(\mv{X}\) then discards them for one counter. So \(\mv{C}\) turns 2000 LP into one Spell Counter: it leads from \((\LP,\SC,0)\) to \((\LP-2000,\SC+1,0)\), and it is allowed when \(\LP\geq 2000\).
+
+\paragraph{The final attack.}
+There is a fifth action, \(\mv{A}\): go to the Battle Phase and attack directly with \card{Magical Marionette}. Player 2 has no monsters, so by (R7) they lose \(2000+200\,\SC\) LP. With \(\SC\geq 30\) this is at least 8000, which is all they have.
+
+\section{Storing two numbers}
+\label{sec:numbers}
+
+The counters \(a\) and \(b\) of the machine are stored as follows:
+\[
+\SC = 2a, \qquad \LP = 500 + 4000\,b, \qquad k=0 .
+\]
+We write \(\enc{a}{b}\) for this position. Each of the three choices has a reason.
+\begin{itemize}
+\item \(\SC=2a\), because move \(\mv{R}\) removes counters two at a time. Then \(\mv{R}\) is allowed exactly when \(\SC\geq 2\), that is, exactly when \(a\) is not zero.
+\item The extra 500 LP, because a player with 0 LP has lost. With the extra 500, paying never brings \(\LP\) to 0. Also, move \(\mv{E}\) is allowed exactly when \(\LP\geq 1000\), that is, exactly when \(b\) is not zero.
+\item Steps of 4000 LP, because changing \(a\) by one needs two counters, and two counters cost \(2\cdot 2000\) LP through \(\mv{C}\).
+\end{itemize}
+This already gives the third item of the list in \cref{sec:computers}. The game notices a zero: when \(a=0\) the rules do not allow \(\mv{R}\), and when \(b=0\) they do not allow \(\mv{E}\).
+
+\section{Arithmetic with cards}
+\label{sec:arithmetic}
+
+Starting from \(\enc{a}{b}\), each operation of the machine is a short sequence of moves. \(\mv{G}^4\) means \(\mv{G}\) four times.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Operation & Moves & What happens to \((\LP,\SC)\) & Result \\
+\midrule
+add 1 to \(a\) & \(\mv{G}^4\,\mv{C}^2\) & \(\LP+4000-4000\), \(\SC+2\) & \(\enc{a+1}{b}\) \\
+subtract 1 from \(a\) & \(\mv{R}\) & \(\SC-2\) & \(\enc{a-1}{b}\) \\
+add 1 to \(b\) & \(\mv{G}^4\) & \(\LP+4000\) & \(\enc{a}{b+1}\) \\
+subtract 1 from \(b\) & \(\mv{C}^2\,\mv{R}\) & \(\LP-4000\), \(\SC+2-2\) & \(\enc{a}{b-1}\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+It remains to check that every move in these sequences is allowed when its turn comes.
+\begin{itemize}
+\item \emph{Add 1 to \(a\).} \(\mv{G}\) is always allowed. After \(\mv{G}^4\) we have \(\LP\geq 4500\). Each \(\mv{C}\) needs 2000 LP, and 2500 or more remain after the first one.
+\item \emph{Subtract 1 from \(a\)}, used only when \(a>0\). Then \(\SC\geq 2\), so \(\mv{R}\) is allowed.
+\item \emph{Add 1 to \(b\).} \(\mv{G}\) is always allowed.
+\item \emph{Subtract 1 from \(b\)}, used only when \(b>0\). Then \(\LP\geq 4500\), so both \(\mv{C}\) are allowed as above. They add two counters, so \(\mv{R}\) is allowed and removes them again.
+\end{itemize}
+Every sequence ends in a position of the form \(\enc{\cdot}{\cdot}\), so the next operation can start from it.
+
+\section{The instruction sheet}
+\label{sec:sheet}
+
+What Player 1 follows is a finite list of lines of three kinds:
+\begin{itemize}
+\item a sequence of moves, to be played in order;
+\item a test, written \asm{E? l} or \asm{R? l}: if that move is not allowed right now, continue at the line named \asm{l};
+\item \asm{goto l}: continue at the line named \asm{l}.
+\end{itemize}
+The paper calls such a list a \emph{controller} and its notation \emph{ygo-lang}. The point of the definition is what it leaves out. The sheet contains no numbers to remember and no arithmetic. The person following it needs to know only which line they are at, and the only thing they ever ask is whether \card{Monster Eye} or \card{Magical Marionette} can be used at this moment. That question is answered by the rules of the game.
+
+\input{sections/table_translation}
+\input{sections/figure_flowchart}
+
+\Cref{tab:translation} turns any two-counter program into such a sheet, one instruction at a time, and \cref{fig:flowchart} shows the same as a diagram. The first line of every sheet is \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\). It clears the starting position:
+\[
+(8500,5,0)\ \to\ (10500,5,0)\ \to\ (500,10,0)\ \to\ (500,0,0)=\enc{0}{0}.
+\]
+
+\begin{theorem}
+\label{thm:main}
+Let a two-counter program be given, and let Player 1 follow its sheet from the position \(P\). Then:
+\begin{enumerate}
+\item everything happens within one turn, and Player 2 can never answer;
+\item after the lines of each instruction, the position is \(\enc{a}{b}\) for the values \(a\) and \(b\) that the counters of the program have at that point, and Player 1 is at the lines of the instruction that the program executes next;
+\item Player 1 wins the duel if and only if the program halts.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The first line leads to \(\enc{0}{0}\), as computed above, and the program starts with both counters at zero.
+
+Now suppose that (2) holds up to some instruction. We show that it holds after the next one.
+
+If the instruction is \asm{inc}, the sheet plays the sequence of \cref{sec:arithmetic} that adds 1 to that counter. We checked there that the sequence can be played and leads to the right position.
+
+If the instruction is \asm{dec a, l}, the sheet first has the test \asm{R? l}. By \cref{sec:numbers}, \(\mv{R}\) is not allowed exactly when \(a=0\). In that case Player 1 continues at line \asm{l}, and the program continues at \asm{l} as well, with the counters unchanged. Otherwise the next line plays \(\mv{R}\), which subtracts 1 from \(a\), as the program does. The instruction \asm{dec b, l} works in the same way with the test \asm{E? l} and the sequence \(\mv{C}^2\,\mv{R}\).
+
+If the instruction is \asm{jmp}, nothing is played and both continue at the same place.
+
+So the duel and the program stay in step for as long as the program runs. If the program reaches \asm{halt}, the sheet plays \(\mv{G}^2\,\mv{C}\) thirty times. Each round first gains 2000 LP and then spends them on one counter, so it can always be played, and afterwards \(\SC\geq 30\). Then comes the attack \(\mv{A}\), for at least \(2000+200\cdot 30=8000\) LP. Player 2 still has their initial 8000 LP, because nothing before touched them. They lose the duel.
+
+If the program never reaches \asm{halt}, the sheet never reaches an attack, and Player 1 does not win.
+
+All moves before the attack are made in the Main Phase of turn 17, and by \cref{sec:moves} Player 2 can answer none of them.
+\end{proof}
+
+\section{An example: 1 + 2}
+\label{sec:example}
+
+Take the addition program of \cref{sec:computers} with the input \(a=1\), \(b=2\). The input is supplied by three instructions at the start. The program is on the left and its sheet on the right. The last line of the sheet is shortened: it consists of \(\mv{G}\,\mv{G}\,\mv{E}\,\mv{E}\,\mv{X}\) thirty times and then \(\mv{A}\).
+
+\begin{center}
+\begin{minipage}[t]{0.27\textwidth}
+\small
+\begin{verbatim}
+      inc a
+      inc b
+      inc b
+loop: dec b, done
+
+      inc a
+      jmp loop
+done: halt
+\end{verbatim}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.7\textwidth}
+\small
+\begin{verbatim}
+      G G E E X E E X E E X E E X E E X R R R R R
+      G G G G E E X E E X
+      G G G G
+      G G G G
+loop: E? done
+      E E X E E X R
+      G G G G E E X E E X
+      goto loop
+done: G G E E X  G G E E X  ...  G G E E X  A
+\end{verbatim}
+\end{minipage}
+\end{center}
+
+\input{sections/table_trace}
+
+\Cref{tab:trace} follows the duel. Player 1 uses cards 224 times in this turn after reaching \(P\). They never need to know that the answer is 3. They find that \card{Monster Eye} can be used twice at the line \asm{loop}, and that the third time it cannot, because 500 LP are not enough to pay 1000. The final attack is made with \(2000+200\cdot 36=9200\) ATK.
+
+On the duel engine used in the paper, which is the program behind a popular simulator of the game, this run ends with Player 1 winning on turn 17 after 230 card activations. That is the 224 above and the six that lead to \(P\).
+
+\section{What follows}
+\label{sec:consequences}
+
+\paragraph{No procedure can predict the outcome.}
+Suppose that some procedure could take any instruction sheet and tell whether Player 1 wins by following it from \(P\). Then the halting problem could be solved: given a two-counter program, write down its sheet, which is a mechanical translation, and ask the procedure. By \cref{thm:main} the answer says whether the program halts. No procedure can do that, so no procedure can predict the outcome of instruction sheets either.
+
+A win can always be confirmed by playing long enough. What cannot be done in general is to confirm that a sheet will never win. In the language of the paper, the set of winning sheets is \(\Sigma^0_1\)-complete.
+
+\paragraph{One sheet is enough.}
+By a sharper form of \cref{fact:minsky} there is one particular two-counter program whose behaviour is already unpredictable when only its input varies. Its sheet is one fixed list of lines. Started from the positions that differ from one another only in the number of Spell Counters on \card{Magical Marionette}, no procedure can tell from which of them it wins.
+
+\paragraph{Larger programs.}
+Programs with more counters are translated into two-counter programs by the packing described in \cref{sec:computers}, and from there into sheets. The paper does this for a program that computes Fibonacci numbers with four counters. It works, and it shows the price: computing the second Fibonacci number takes 11,446 card activations, and the fourth would take 2,650,235.
+
+\section{What the result does not say}
+\label{sec:limits}
+
+\begin{itemize}
+\item \emph{Nothing is forced.} Player 1 chooses to follow the sheet and could stop at any time. They could also simply win from \(P\) at once. The result is about what a turn of the game can be made to do. It is not about who wins when both players play as well as possible. For the game Magic: The Gathering a stronger kind of result is known, in which the rules force every move~\cite{churchill2021}. Whether Yu-Gi-Oh!\ allows that is open.
+\item \emph{It is not a tournament situation.} The official tournament rules limit loops and the time of a match. A judge would not let a turn go on forever. The result concerns the rules of the game with unlimited time and unlimited numbers.
+\item \emph{Two rule facts are rulings.} (R4) and (R5) are not in the rulebook. If a future ruling changed one of them, the moves \(\mv{R}\) or \(\mv{G}\) would have to be built from other cards.
+\end{itemize}
+
+\section{Checking it yourself}
+
+The argument has two layers, and they can be checked separately.
+
+The first layer is arithmetic. Take the table of \cref{sec:moves} for granted and verify \cref{sec:numbers,sec:arithmetic,sec:sheet} with pencil and paper. Only additions and comparisons of small numbers are involved.
+
+The second layer is the table of \cref{sec:moves} itself, that is, the reading of the ten cards. It can be checked against the card texts and the seven rule facts, or by watching a program that plays the game. The source code published with the paper builds such an engine and plays any sheet on it. For example,
+\begin{verbatim}
+python src/main.py programs/add.asm a=1 b=2 --cards
+\end{verbatim}
+plays the example of \cref{sec:example} and prints every card as it is used, with the LP and the Spell Counters after it.
+
+\bibliographystyle{plainurl}
+\bibliography{references}
+
+\end{document}

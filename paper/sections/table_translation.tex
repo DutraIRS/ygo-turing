@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Translation of a two-counter program into a controller. Every controller starts with the line \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\), which leads from \(P\) to \(\enc{0}{0}\). Labels are kept.}
+\label{tab:translation}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Instruction & Lines of the controller & Moves \\
+\midrule
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & 10 \\
+\asm{inc b} & \(\mv{G}^4\) & 4 \\
+\asm{dec a, l} & \asm{R? l} followed by the line \(\mv{R}\) & 0 or 1 \\
+\asm{dec b, l} & \asm{E? l} followed by the line \(\mv{C}^2\,\mv{R}\) & 0 or 7 \\
+\asm{jmp l} & \asm{goto l} & 0 \\
+\asm{halt} & \({(\mv{G}^2\,\mv{C})}^{30}\,\mv{A}\) & 151 \\
+\bottomrule
+\end{tabular}
+\end{table}

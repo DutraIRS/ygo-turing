@@ -1,0 +1,46 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, >=Stealth, node distance=5mm,
+  play/.style={draw, rounded corners=1pt, minimum height=6mm, inner xsep=4pt, align=center},
+  test/.style={draw, diamond, aspect=2, inner sep=1pt, align=center},
+  goal/.style={align=center, font=\footnotesize\itshape}]
+\node (ha) at (0,0) {\asm{inc a}};
+\node[play, below=of ha] (pa) {\(\mv{G}^4\,\mv{C}^2\)};
+\node[goal, below=of pa] (na) {next line};
+\draw[->] (ha) -- (pa);
+\draw[->] (pa) -- (na);
+\node (hb) at (1.9,0) {\asm{inc b}};
+\node[play, below=of hb] (pb) {\(\mv{G}^4\)};
+\node[goal, below=of pb] (nb) {next line};
+\draw[->] (hb) -- (pb);
+\draw[->] (pb) -- (nb);
+\node (hc) at (4.2,0) {\asm{dec a, l}};
+\node[test, below=of hc] (tc) {\(\mv{R}\) legal?};
+\node[play, below=of tc] (pc) {\(\mv{R}\)};
+\node[goal, below=of pc] (nc) {next line};
+\node[goal, right=6mm of tc] (zc) {line \asm{l}};
+\draw[->] (hc) -- (tc);
+\draw[->] (tc) -- node[right] {yes} (pc);
+\draw[->] (pc) -- (nc);
+\draw[->] (tc) -- node[above] {no} (zc);
+\node (hd) at (7.7,0) {\asm{dec b, l}};
+\node[test, below=of hd] (td) {\(\mv{E}\) legal?};
+\node[play, below=of td] (pd) {\(\mv{C}^2\,\mv{R}\)};
+\node[goal, below=of pd] (nd) {next line};
+\node[goal, right=6mm of td] (zd) {line \asm{l}};
+\draw[->] (hd) -- (td);
+\draw[->] (td) -- node[right] {yes} (pd);
+\draw[->] (pd) -- (nd);
+\draw[->] (td) -- node[above] {no} (zd);
+\node (he) at (11.1,0) {\asm{halt}};
+\node[play, below=of he] (pe) {\({(\mv{G}^2\,\mv{C})}^{30}\)};
+\node[play, below=of pe] (ae) {\(\mv{A}\): direct attack\\for \(2000+200\,\SC\)};
+\node[goal, below=of ae] (we) {Player 1 wins};
+\draw[->] (he) -- (pe);
+\draw[->] (pe) -- (ae);
+\draw[->] (ae) -- (we);
+\end{tikzpicture}
+\caption{What the controller does for each instruction of the program. A box is a sequence of card moves, with \(\mv{C}=\mv{E}\,\mv{E}\,\mv{X}\). A diamond is one of the two tests, and it is the only point at which the controller receives information from the game.}
+\label{fig:flowchart}
+\end{figure}

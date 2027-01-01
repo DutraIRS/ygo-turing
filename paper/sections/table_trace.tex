@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{The run of the addition program from the position \(P=(8500,5,0)\). The last column counts card activations in this turn after the six that lead to \(P\).}
+\label{tab:trace}
+\small
+\begin{tabular}{@{}llccr@{}}
+\toprule
+Instruction & Moves played & \((\LP,\SC)\) afterwards & \((a,b)\) & Activations \\
+\midrule
+first line & \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\) & \((500,0)\) & \((0,0)\) & 22 \\
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((500,2)\) & \((1,0)\) & 32 \\
+\asm{inc b} & \(\mv{G}^4\) & \((4500,2)\) & \((1,1)\) & 36 \\
+\asm{inc b} & \(\mv{G}^4\) & \((8500,2)\) & \((1,2)\) & 40 \\
+\asm{dec b, done} & \(\mv{E}\) is legal; \(\mv{C}^2\,\mv{R}\) & \((4500,2)\) & \((1,1)\) & 47 \\
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((4500,4)\) & \((2,1)\) & 57 \\
+\asm{dec b, done} & \(\mv{E}\) is legal; \(\mv{C}^2\,\mv{R}\) & \((500,4)\) & \((2,0)\) & 64 \\
+\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((500,6)\) & \((3,0)\) & 74 \\
+\asm{dec b, done} & \(\mv{E}\) is illegal & \((500,6)\) & \((3,0)\) & 74 \\
+\asm{halt} & \({(\mv{G}^2\,\mv{C})}^{30}\), then \(\mv{A}\) & \((500,36)\) & & 224 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,36 @@
+\begin{figure}[t]
+\centering
+\setlength{\cardwidth}{1.3cm}
+\begin{tikzpicture}[
+  card/.style={inner sep=0pt, outer sep=0pt},
+  tag/.style={font=\fontsize{5}{6}\selectfont, text width=1.6cm, align=center, inner sep=0pt},
+  zone/.style={font=\scriptsize\bfseries, anchor=west, fill=white, inner sep=1.5pt},
+  frame/.style={draw, rounded corners=2pt, inner xsep=0.2cm, inner ysep=0pt}]
+\boardcard{marionette}{0}{0}{8034697}{Magical Marionette}
+\boardcard{lockone}{1.55}{0}{83812099}{Flint Lock}
+\boardcard{locktwo}{3.1}{0}{83812099}{Flint Lock}
+\boardcard{eye}{4.65}{0}{84133008}{Monster Eye}
+\boardcard{broker}{6.2}{0}{72171665}{Magical Broker}
+\boardcard{hand}{8.3}{0}{98494543}{Magical Stone Excavation}
+\boardcard{flint}{1.55}{-3.4}{75560629}{Flint, on the first Flint Lock}
+\boardcard{boost}{3.1}{-3.4}{93671934}{Morale Boost}
+\boardcard{graveone}{5.2}{-3.4}{98494543}{Magical Stone Excavation}
+\boardcard{gravetwo}{6.8}{-3.4}{24094653}{Polymerization}
+\boardcard{gravethree}{8.4}{-3.4}{24094653}{Polymerization}
+\boardcard{gravefour}{10.0}{-3.4}{38199696}{Red Medicine}
+\boardcard{gravefive}{11.6}{-3.4}{69140098}{Gemini Elf}
+% one frame around each zone, with its name on the upper edge
+\node[frame, fit={([yshift=0.18cm]marionette.north west) ([yshift=-0.8cm]broker.south east)}] (monsters) {};
+\node[frame, fit={([yshift=0.18cm]hand.north west) ([yshift=-0.8cm]hand.south east)}] (handzone) {};
+\node[frame, fit={([yshift=0.18cm]flint.north west) ([yshift=-0.8cm]boost.south east)}] (spells) {};
+\node[frame, fit={([yshift=0.18cm]graveone.north west) ([yshift=-0.8cm]gravefive.south east)}] (graveyard) {};
+\node[zone] at ([xshift=4pt]monsters.north west) {Monster Zones};
+\node[zone] at ([xshift=4pt]handzone.north west) {Hand};
+\node[zone] at ([xshift=4pt]spells.north west) {Spell \& Trap Zones};
+\node[zone] at ([xshift=4pt]graveyard.north west) {Graveyard};
+\node[circle, fill=black, text=white, font=\scriptsize\bfseries, inner sep=1.5pt] at ([shift={(-0.2,-0.2)}]marionette.north east) {5};
+\node[font=\footnotesize, align=left, anchor=west] at (9.35,0.1) {\(\SC=5\) Spell Counters on\\ \card{Magical Marionette}\\[3pt] \(\LP=8500\) Life Points\\[3pt] Player 2: 8000 LP,\\ no cards on the field};
+\end{tikzpicture}
+\caption{The position \(P\), seen from the side of Player 1 in Main Phase 1 of turn 17. The numbers \(\SC\) and \(\LP\) are the memory of the machine. Player 2 has only Normal Monsters in hand, Deck and Graveyard. The card images are the property of Konami Digital Entertainment and are shown for illustration only.}
+\label{fig:board}
+\end{figure}

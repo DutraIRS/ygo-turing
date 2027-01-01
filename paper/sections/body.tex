@@ -42,12 +42,12 @@ All moves of the construction are voluntary. Player 1 may stop at any time and m
 \toprule
 Work & Game & Moves selected by & Duration & Result \\
 \midrule
-\cite{churchill2021} & Magic & the rules; all moves are forced & many turns & a universal Turing machine runs; the winner is undecidable \\
-\cite{biderman2020} & Magic & two optimal players & many turns & mate-in-\(n\) is \(\Delta^0_n\)-hard \\
-\cite{nicolosi2026} & Yu-Gi-Oh! & a computable strategy & many turns & ``the given strategy wins'' is \(\Pi^1_1\)-complete \\
-\cite{niu2026hard} & Yu-Gi-Oh! & two optimal players & many turns & ``a forced win exists'' is \(\Pi^1_1\)-complete \\
-\cite{duelmasters2026} & Duel Masters & the rules & one turn & Turing complete \\
-\cite{kuptsov2026} & UNO, infinite draw pile & a fixed greedy policy & unbounded & simulates two-counter machines; \(\Sigma^0_1\)-complete \\
+\cite{churchill2021} & Magic & the rules; all moves are forced & many turns & a universal Turing machine runs; the winner is undecidable \\\addlinespace[4pt]
+\cite{biderman2020} & Magic & two optimal players & many turns & mate-in-\(n\) is \(\Delta^0_n\)-hard \\\addlinespace[4pt]
+\cite{nicolosi2026} & Yu-Gi-Oh! & a computable strategy & many turns & ``the given strategy wins'' is \(\Pi^1_1\)-complete \\\addlinespace[4pt]
+\cite{niu2026hard} & Yu-Gi-Oh! & two optimal players & many turns & ``a forced win exists'' is \(\Pi^1_1\)-complete \\\addlinespace[4pt]
+\cite{duelmasters2026} & Duel Masters & the rules & one turn & Turing complete \\\addlinespace[4pt]
+\cite{kuptsov2026} & UNO, infinite draw pile & a fixed greedy policy & unbounded & simulates two-counter machines; \(\Sigma^0_1\)-complete \\\addlinespace[4pt]
 this paper & Yu-Gi-Oh! & a finite controller with two legality tests & one Main Phase & ``the controller wins'' is \(\Sigma^0_1\)-complete \\
 \bottomrule
 \end{tabular}
@@ -135,42 +135,7 @@ The exponential encoding of the input in part~2 cannot be avoided: Schroeppel~\c
 \section{The position}
 \label{sec:position}
 
-\begin{figure}[t]
-\centering
-\setlength{\cardwidth}{1.3cm}
-\begin{tikzpicture}[
-  card/.style={inner sep=0pt, outer sep=0pt},
-  tag/.style={font=\tiny, text width=1.6cm, align=center, inner sep=0pt},
-  zone/.style={font=\scriptsize\bfseries, anchor=west, fill=white, inner sep=1.5pt},
-  frame/.style={draw, rounded corners=2pt, inner xsep=0.2cm, inner ysep=0pt}]
-\boardcard{marionette}{0}{0}{8034697}{Magical Marionette}
-\boardcard{lockone}{1.55}{0}{83812099}{Flint Lock}
-\boardcard{locktwo}{3.1}{0}{83812099}{Flint Lock}
-\boardcard{eye}{4.65}{0}{84133008}{Monster Eye}
-\boardcard{broker}{6.2}{0}{72171665}{Magical Broker}
-\boardcard{hand}{8.3}{0}{98494543}{Magical Stone Excavation}
-\boardcard{flint}{1.55}{-3.4}{75560629}{Flint, on the first Flint Lock}
-\boardcard{boost}{3.1}{-3.4}{93671934}{Morale Boost}
-\boardcard{graveone}{5.2}{-3.4}{98494543}{Magical Stone Excavation}
-\boardcard{gravetwo}{6.8}{-3.4}{24094653}{Polymerization}
-\boardcard{gravethree}{8.4}{-3.4}{24094653}{Polymerization}
-\boardcard{gravefour}{10.0}{-3.4}{38199696}{Red Medicine}
-\boardcard{gravefive}{11.6}{-3.4}{69140098}{Gemini Elf}
-% one frame around each zone, with its name on the upper edge
-\node[frame, fit={([yshift=0.18cm]marionette.north west) ([yshift=-0.8cm]broker.south east)}] (monsters) {};
-\node[frame, fit={([yshift=0.18cm]hand.north west) ([yshift=-0.8cm]hand.south east)}] (handzone) {};
-\node[frame, fit={([yshift=0.18cm]flint.north west) ([yshift=-0.8cm]boost.south east)}] (spells) {};
-\node[frame, fit={([yshift=0.18cm]graveone.north west) ([yshift=-0.8cm]gravefive.south east)}] (graveyard) {};
-\node[zone] at ([xshift=4pt]monsters.north west) {Monster Zones};
-\node[zone] at ([xshift=4pt]handzone.north west) {Hand};
-\node[zone] at ([xshift=4pt]spells.north west) {Spell \& Trap Zones};
-\node[zone] at ([xshift=4pt]graveyard.north west) {Graveyard};
-\node[circle, fill=black, text=white, font=\scriptsize\bfseries, inner sep=1.5pt] at ([shift={(-0.2,-0.2)}]marionette.north east) {5};
-\node[font=\footnotesize, align=left, anchor=west] at (9.35,0.1) {\(\SC=5\) Spell Counters on\\ \card{Magical Marionette}\\[3pt] \(\LP=8500\) Life Points\\[3pt] Player 2: 8000 LP,\\ no cards on the field};
-\end{tikzpicture}
-\caption{The position \(P\), seen from the side of Player 1 in Main Phase 1 of turn 17. The numbers \(\SC\) and \(\LP\) are the memory of the machine. Player 2 has only Normal Monsters in hand, Deck and Graveyard. The card images are the property of Konami Digital Entertainment and are shown for illustration only.}
-\label{fig:board}
-\end{figure}
+\input{sections/figure_board}
 
 \Cref{fig:board} shows the position \(P\). The effects that matter are the following. \Cref{app:texts} quotes the card texts.
 \begin{itemize}
@@ -279,71 +244,9 @@ subtract 1 from \(b\), if \(b>0\) & \(\mv{C}^2\,\mv{R}\) & \(\enc{a}{b-1}\) & 7 
 (2) Adding 1 to \(a\): after \(\mv{G}^4\) we have \(\LP\geq 4500\). The first \(\mv{C}\) needs \(\LP\geq 2500\) and leaves \(\LP\geq 2500\), so the second one can be played as well. In total \(\LP\) changes by \(4000-4000=0\) and \(\SC\) by 2. Subtracting 1 from \(b\): \(b>0\) gives \(\LP\geq 4500\), so \(\mv{C}^2\) can be played as before. It raises \(\SC\) by 2, so \(\mv{R}\) is legal and restores \(\SC\), while \(\LP\) has decreased by 4000. The other two rows follow directly from~\cref{lem:moves}.
 \end{proof}
 
-\begin{table}[t]
-\centering
-\caption{Translation of a two-counter program into a controller. Every controller starts with the line \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\), which leads from \(P\) to \(\enc{0}{0}\). Labels are kept.}
-\label{tab:translation}
-\small
-\begin{tabular}{@{}lll@{}}
-\toprule
-Instruction & Lines of the controller & Moves \\
-\midrule
-\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & 10 \\
-\asm{inc b} & \(\mv{G}^4\) & 4 \\
-\asm{dec a, l} & \asm{R? l} followed by the line \(\mv{R}\) & 0 or 1 \\
-\asm{dec b, l} & \asm{E? l} followed by the line \(\mv{C}^2\,\mv{R}\) & 0 or 7 \\
-\asm{jmp l} & \asm{goto l} & 0 \\
-\asm{halt} & \({(\mv{G}^2\,\mv{C})}^{30}\,\mv{A}\) & 151 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{sections/table_translation}
 
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[
-  font=\footnotesize, >=Stealth, node distance=5mm,
-  play/.style={draw, rounded corners=1pt, minimum height=6mm, inner xsep=4pt, align=center},
-  test/.style={draw, diamond, aspect=2, inner sep=1pt, align=center},
-  goal/.style={align=center, font=\footnotesize\itshape}]
-\node (ha) at (0,0) {\asm{inc a}};
-\node[play, below=of ha] (pa) {\(\mv{G}^4\,\mv{C}^2\)};
-\node[goal, below=of pa] (na) {next line};
-\draw[->] (ha) -- (pa);
-\draw[->] (pa) -- (na);
-\node (hb) at (1.9,0) {\asm{inc b}};
-\node[play, below=of hb] (pb) {\(\mv{G}^4\)};
-\node[goal, below=of pb] (nb) {next line};
-\draw[->] (hb) -- (pb);
-\draw[->] (pb) -- (nb);
-\node (hc) at (4.2,0) {\asm{dec a, l}};
-\node[test, below=of hc] (tc) {\(\mv{R}\) legal?};
-\node[play, below=of tc] (pc) {\(\mv{R}\)};
-\node[goal, below=of pc] (nc) {next line};
-\node[goal, right=6mm of tc] (zc) {line \asm{l}};
-\draw[->] (hc) -- (tc);
-\draw[->] (tc) -- node[right] {yes} (pc);
-\draw[->] (pc) -- (nc);
-\draw[->] (tc) -- node[above] {no} (zc);
-\node (hd) at (7.7,0) {\asm{dec b, l}};
-\node[test, below=of hd] (td) {\(\mv{E}\) legal?};
-\node[play, below=of td] (pd) {\(\mv{C}^2\,\mv{R}\)};
-\node[goal, below=of pd] (nd) {next line};
-\node[goal, right=6mm of td] (zd) {line \asm{l}};
-\draw[->] (hd) -- (td);
-\draw[->] (td) -- node[right] {yes} (pd);
-\draw[->] (pd) -- (nd);
-\draw[->] (td) -- node[above] {no} (zd);
-\node (he) at (11.1,0) {\asm{halt}};
-\node[play, below=of he] (pe) {\({(\mv{G}^2\,\mv{C})}^{30}\)};
-\node[play, below=of pe] (ae) {\(\mv{A}\): direct attack\\for \(2000+200\,\SC\)};
-\node[goal, below=of ae] (we) {Player 1 wins};
-\draw[->] (he) -- (pe);
-\draw[->] (pe) -- (ae);
-\draw[->] (ae) -- (we);
-\end{tikzpicture}
-\caption{What the controller does for each instruction of the program. A box is a sequence of card moves, with \(\mv{C}=\mv{E}\,\mv{E}\,\mv{X}\). A diamond is one of the two tests, and it is the only point at which the controller receives information from the game.}
-\label{fig:flowchart}
-\end{figure}
+\input{sections/figure_flowchart}
 
 \begin{theorem}
 \label{thm:main}
@@ -427,28 +330,7 @@ done: G G E E X  G G E E X  ...  G G E E X  A
 
 \Cref{tab:trace} follows the duel. The controller never learns the values of the counters. It only observes that \(\mv{E}\) is legal twice and then illegal. The final attack has \(2000+200\cdot 36=9200\) ATK\@.
 
-\begin{table}[t]
-\centering
-\caption{The run of the addition program from the position \(P=(8500,5,0)\). The last column counts card activations in this turn after the six that lead to \(P\).}
-\label{tab:trace}
-\small
-\begin{tabular}{@{}llccr@{}}
-\toprule
-Instruction & Moves played & \((\LP,\SC)\) afterwards & \((a,b)\) & Activations \\
-\midrule
-first line & \(\mv{G}^2\,\mv{C}^5\,\mv{R}^5\) & \((500,0)\) & \((0,0)\) & 22 \\
-\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((500,2)\) & \((1,0)\) & 32 \\
-\asm{inc b} & \(\mv{G}^4\) & \((4500,2)\) & \((1,1)\) & 36 \\
-\asm{inc b} & \(\mv{G}^4\) & \((8500,2)\) & \((1,2)\) & 40 \\
-\asm{dec b, done} & \(\mv{E}\) is legal; \(\mv{C}^2\,\mv{R}\) & \((4500,2)\) & \((1,1)\) & 47 \\
-\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((4500,4)\) & \((2,1)\) & 57 \\
-\asm{dec b, done} & \(\mv{E}\) is legal; \(\mv{C}^2\,\mv{R}\) & \((500,4)\) & \((2,0)\) & 64 \\
-\asm{inc a} & \(\mv{G}^4\,\mv{C}^2\) & \((500,6)\) & \((3,0)\) & 74 \\
-\asm{dec b, done} & \(\mv{E}\) is illegal & \((500,6)\) & \((3,0)\) & 74 \\
-\asm{halt} & \({(\mv{G}^2\,\mv{C})}^{30}\), then \(\mv{A}\) & \((500,36)\) & & 224 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{sections/table_trace}
 
 \subsection{Translating in both directions}
 \label{sec:translation}
